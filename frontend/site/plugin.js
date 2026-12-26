@@ -1,0 +1,81 @@
+// Build-time page setup: meta tags, structured data, robots.txt, sitemap and the no-JavaScript page.
+import { achievements, featured, links, profile, research } from "../src/data/content.js";
+import { caseStudies } from "../src/data/caseStudies.js";
+
+export const HOME = "https://john-charles.vercel.app/";
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const list = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
+
+export function jsonLd() {
+  const person = {
+    "@type": "Person",
+    "@id": `${HOME}#person`,
+    name: profile.name,
+    jobTitle: "Associate Engineer",
+    worksFor: { "@type": "Organization", name: "IG Group" },
+    alumniOf: "Dayananda Sagar Academy of Technology and Management",
+    address: { "@type": "PostalAddress", addressLocality: "Bangalore", addressCountry: "IN" },
+    url: HOME,
+    image: `${HOME}og.png`,
+    knowsAbout: ["Handwriting recognition", "OCR", "Machine learning", "Java", "Python", "Model Context Protocol"],
+    sameAs: [links.github, links.linkedin, links.notebook],
+  };
+  const papers = research.map((r) => ({
+    "@type": "ScholarlyArticle",
+    headline: r.title,
+    datePublished: r.isoDate,
+    isPartOf: r.venue,
+    url: r.links[0].href,
+    author: r.authors.split(", ").map((name) => (name === profile.name ? { "@id": person["@id"] } : { "@type": "Person", name })),
+  }));
+  const code = caseStudies
+    .filter((c) => c.visibility === "public")
+    .map((c) => ({
+      "@type": "SoftwareSourceCode",
+      name: c.title,
+      description: c.tagline,
+      codeRepository: c.links.find((l) => l.kind === "github").href,
+      author: { "@id": person["@id"] },
+    }));
+  // "<" is escaped so no string in the data can close the script tag.
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": [person, ...papers, ...code] }).replace(/</g, "\\u003c");
+}
+
+export function noscript() {
+  return `<noscript>
+      <main style="max-width:720px;margin:0 auto;padding:24px;font-family:system-ui;line-height:1.6">
+        <h1>${esc(profile.name)}</h1>
+        <p>${esc(profile.summary)}</p>
+        <h2>Systems</h2>
+        ${list(featured.map((f) => `<b>${esc(f.title)}</b>${f.visibility === "private" ? " (private)" : ""}: ${esc(f.summary)}${f.links.map((l) => ` ${link(l.href, l.label)}`).join("")}`))}
+        <h2>Research</h2>
+        ${list(research.map((r) => `${link(r.links[0].href, r.title)}, ${esc(r.venue)}, ${esc(r.date)}`))}
+        <h2>Awards</h2>
+        ${list(achievements.map((a) => `${esc(a.title)}, ${esc(a.org)} (${esc(a.date)})`))}
+        <p>${link(links.github, "GitHub")} · ${link(links.linkedin, "LinkedIn")} · ${link(`mailto:${profile.email}`, "Email")}</p>
+      </main>
+    </noscript>`;
+}
+
+export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${HOME}sitemap.xml\n`;
+export const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${HOME}</loc></url>\n</urlset>\n`;
+
+export function sitePlugin() {
+  return {
+    name: "site",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) =>
+        html
+          .replaceAll("__SITE__", HOME)
+          .replace("__JSON_LD__", () => `<script type="application/ld+json">${jsonLd()}</script>`)
+          .replace("__NOSCRIPT__", () => noscript()),
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robots });
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap });
+    },
+  };
+}

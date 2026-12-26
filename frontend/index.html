@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>John Charles JT — Engineer & Handwriting OCR Researcher</title>
+    <meta
+      name="description"
+      content="John Charles JT: personal projects and published research on handwriting recognition. lastseen, Financial Tracker and a compact OCR model, each with its architecture and numbers."
+    />
+    <meta name="author" content="John Charles JT" />
+    <link rel="canonical" href="__SITE__" />
+    <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="__SITE__" />
+    <meta property="og:title" content="John Charles JT — Engineer & Handwriting OCR Researcher" />
+    <meta
+      property="og:description"
+      content="Personal projects and published research on handwriting recognition, with the architecture and the numbers behind them."
+    />
+    <meta property="og:image" content="__SITE__og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="John Charles JT, engineer and handwriting OCR researcher" />
+    <meta property="og:site_name" content="John Charles JT" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts load without blocking first paint; system fonts show until they arrive (display=swap). -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap"
+      />
+    </noscript>
+
+    <!-- Apply the saved theme before first paint so there is no light/dark flash. -->
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        var fx = localStorage.getItem("fx");
+        if (fx === "on" || (fx !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches))
+          document.documentElement.classList.add("fx");
+      } catch (e) {}
+    </script>
+
+    <!-- JSON-LD and the no-JavaScript page are built from src/data by site/plugin.js. -->
+    __JSON_LD__
+  </head>
+  <body>
+    __NOSCRIPT__
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

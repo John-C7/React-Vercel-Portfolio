@@ -1,0 +1,31 @@
+{
+  "name": "john-charles-portfolio",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "playwright test",
+    "og": "node scripts/render-og.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@babel/core": "^7.29.7",
+    "@playwright/test": "^1.57.0",
+    "@preact/preset-vite": "^2.10.6",
+    "vite": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "overrides": {
+    "node-html-parser": "^9.0.23"
+  }
+}

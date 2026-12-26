@@ -1,0 +1,10 @@
+node_modules
+build
+dist
+.DS_Store
+*.log
+.vite
+screenshots
+playwright-report
+test-results
+lighthouse
