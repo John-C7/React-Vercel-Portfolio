@@ -1,0 +1,165 @@
+/* Type, colour and the few controls every part of the page shares. */
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 400 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+/* Arial, sized to take up the room Archivo will, so nothing moves when the font arrives. */
+@font-face {
+  font-family: "Archivo Stand-in";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 99.3%;
+  ascent-override: 88%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Wide Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 400 900;
+  size-adjust: 127%;
+  ascent-override: 69%;
+  descent-override: 17%;
+  line-gap-override: 0%;
+}
+
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --grey: #f1f1f1;
+  --on: #121212;
+  --soft: #55534d;
+  --title: var(--on);
+  --panel: #ffffff;
+  --inset: #f1f0ec;
+  --rule: #12121226;
+  --btn: #121212;
+  --btn-on: #ffffff;
+  --bright: #ffc917;
+  --wide: "Archivo", "Archivo Wide Stand-in", "Arial Black", sans-serif;
+  --text: "Archivo", "Archivo Stand-in", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bar: 60px;
+  --pad: clamp(16px, 4vw, 48px);
+  --out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121212;
+  --grey: #1b1b1b;
+  --on: #f6f3ea;
+  --soft: #b9b5aa;
+  --panel: #1f1f1f;
+  --inset: #2b2b2b;
+  --rule: #f6f3ea33;
+  --btn: #f6f3ea;
+  --btn-on: #121212;
+}
+
+/* Colour fields. In the dark a field turns into a deep version of its hue and the title keeps the bright one. */
+.f-yellow { --field: #ffc917; --bright: #ffc917; }
+.f-violet { --field: #b9a5ff; --bright: #b9a5ff; }
+.f-green { --field: #3ecf8e; --bright: #3ecf8e; }
+.f-tomato { --field: #ff6b45; --bright: #ff6b45; }
+:is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #2b2822; background: var(--field); color: var(--on); }
+[data-theme="dark"] .f-yellow { --field: #2b2204; --panel: #3b3009; --inset: #4b3e12; }
+[data-theme="dark"] .f-violet { --field: #1d1740; --panel: #2a2258; --inset: #382e70; }
+[data-theme="dark"] .f-green { --field: #07281b; --panel: #0c3a28; --inset: #134a34; }
+[data-theme="dark"] .f-tomato { --field: #35130a; --panel: #4a1d11; --inset: #5d281a; }
+[data-theme="dark"] :is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #d6d1c4; --title: var(--bright); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--bar) + 12px);
+}
+html.motion { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--on);
+  font: 450 17px/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+main:focus { outline: none; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { text-wrap: balance; }
+h1, h2 {
+  color: var(--title);
+  font: 850 1em/0.94 var(--wide);
+  font-stretch: 120%;
+  letter-spacing: -0.02em;
+}
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+kbd {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 500 12px/1.5 var(--text);
+  white-space: nowrap;
+}
+:focus-visible { outline: 3px solid var(--on); outline-offset: 3px; border-radius: 3px; }
+
+.wrap { width: min(100% - 2 * var(--pad), 1400px); margin-inline: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: fixed; z-index: 90; top: 8px; left: 8px; padding: 12px 18px; border-radius: 4px; background: var(--btn); color: var(--btn-on); translate: 0 -80px; }
+.skip-link:focus { translate: 0 0; }
+
+/* Buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid var(--btn);
+  border-radius: 5px;
+  background: var(--btn);
+  color: var(--btn-on);
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.btn svg { flex: none; width: 19px; height: 19px; }
+.btn-line { background: transparent; color: var(--on); border-color: var(--on); }
+.btn-small { min-height: 44px; padding: 8px 15px; font-size: 16px; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+@media (hover: hover) {
+  .btn:not(:disabled):hover { background: transparent; color: var(--on); border-color: var(--on); }
+  .btn-line:not(:disabled):hover { background: var(--on); color: var(--btn-on); }
+}
+.motion .btn { transition: background-color 0.15s, color 0.15s, transform 0.15s var(--out); }
+.motion .btn:not(:disabled):active { transform: translateY(2px); }
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+}
+.tool svg { width: 21px; height: 21px; }
+@media (hover: hover) {
+  .tool:hover { background: var(--inset); }
+}
+.vis { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.vis svg { width: 16px; height: 16px; }
+.kicker { font-size: 16px; font-weight: 600; }
+.stack { color: var(--soft); font-size: 15.5px; }
+.points { display: grid; gap: 10px; }
+.points li { position: relative; padding-left: 22px; }
+.points li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 9px; height: 9px; background: var(--on); }

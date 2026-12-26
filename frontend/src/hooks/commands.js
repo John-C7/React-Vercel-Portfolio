@@ -145,7 +145,7 @@ export function runCommand(raw, { history = [] } = {}) {
         action: { type: "scroll", id: "education" },
       };
     case "awards":
-      return { out: [[y("🥈 "), o("2nd Place, TechTonic 2024 · 🥇 1st Place, Hack-A-League 2024")]], action: { type: "scroll", id: "awards" } };
+      return { out: [[o("2nd Place, TechTonic 2024, and 1st Place, Hack-A-League 2024")]], action: { type: "scroll", id: "awards" } };
     case "download": {
       if (!resumes.length) return { out: [[y("! "), o("no résumé PDF is published yet. Write to "), k(profile.email)]] };
       const r = rest && rest !== "resume" ? resumes.find((x) => x.key === rest) : resumes[0];
@@ -158,13 +158,13 @@ export function runCommand(raw, { history = [] } = {}) {
       return { out: [[g("→ "), o(links.github)]], action: { type: "open", href: links.github } };
     case "theme":
       if (rest && rest !== "dark" && rest !== "light") return { out: [[y("! "), o("usage: "), k("theme [dark|light]")]] };
-      return { out: [[g("✔ "), o(rest ? `theme set to ${rest}` : "theme toggled")]], action: { type: "theme", value: rest || undefined } };
+      return { out: [[g("ok "), o(rest ? `theme set to ${rest}` : "theme toggled")]], action: { type: "theme", value: rest || undefined } };
     case "history":
       return { out: history.map((h, i) => [y(String(i + 1).padStart(4, " ")), o(`  ${h}`)]) };
     case "clear":
       return { out: [], action: { type: "clear" } };
     case "sudo hire-me":
-      return { out: [[g("✔ "), o("permission granted, opening contact")]], action: { type: "scroll", id: "contact" } };
+      return { out: [[g("ok "), o("permission granted, opening contact")]], action: { type: "scroll", id: "contact" } };
     default: {
       const near = NAMES.find((n) => n.startsWith(first.slice(0, 3)));
       return { out: [[o(`command not found: ${first}. Try `), k(near || "help")]] };

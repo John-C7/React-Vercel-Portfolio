@@ -1,104 +1,126 @@
-import { useEffect, useState } from "react";
-import { profile, links, proof } from "../data/content";
-import { prefersReducedMotion } from "../hooks/hooks";
+import { useEffect, useRef } from "react";
+import { caseById } from "../data/caseStudies";
+import { featured, links, profile, proof } from "../data/content";
+import { Machine } from "../machine/Machine";
 import { Icon } from "./Icon";
-import { Terminal } from "./Terminal";
 
-function RoleRotator({ roles }) {
-  const [i, setI] = useState(0);
+/** The part of the drawing a shut machine fills. */
+export const SHUT = "36 138 348 362";
+const NAMES = { "ocr-llm": "Handwriting OCR" };
+export const shortName = (f) => NAMES[f.id] || f.title;
+
+/** The three machines, standing side by side. Each one leads to its section. */
+export function Trio({ motion, arrive = false }) {
+  const root = useRef(null);
+  const apis = [useRef(null), useRef(null), useRef(null)];
+
+  // They turn a few degrees towards the pointer. Only a mouse has one to follow.
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const t = setInterval(() => setI((n) => (n + 1) % roles.length), 2600);
-    return () => clearInterval(t);
-  }, [roles.length]);
-  const prev = (i - 1 + roles.length) % roles.length;
+    if (!motion || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const field = root.current.closest("section");
+    const move = (e) => {
+      const x = (e.clientX / window.innerWidth) * 2 - 1;
+      apis.forEach((a, i) => {
+        const over = e.target.closest?.("[data-stand]")?.dataset.stand === String(i);
+        a.current?.to(over ? 0.24 : 0, -x * 6);
+      });
+    };
+    const leave = () => apis.forEach((a) => a.current?.to(0, 0));
+    field.addEventListener("pointermove", move, { passive: true });
+    field.addEventListener("pointerleave", leave);
+    return () => {
+      field.removeEventListener("pointermove", move);
+      field.removeEventListener("pointerleave", leave);
+      leave();
+    };
+  }, [motion]);
+
+  // At the foot of the page they arrive half apart and close up.
+  useEffect(() => {
+    if (!arrive || !motion || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        apis.forEach((a) => a.current?.to(0));
+        io.disconnect();
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(root.current);
+    return () => io.disconnect();
+  }, [arrive, motion]);
+
   return (
-    <span className="role-rotator">
-      {roles.map((r, k) => (
-        <span key={r} aria-hidden={k !== i} className={k === prev && k !== i ? "leaving" : undefined}>
-          {r}
-        </span>
+    <div className={`trio${arrive ? "" : " drop"}`} ref={root}>
+      {featured.map((f, i) => (
+        <a key={f.id} className="stand" href={`#work-${f.id}`} data-stand={i} style={{ "--n": i }}>
+          <Machine id={f.id} api={apis[i]} lean crop={SHUT} open={arrive && motion ? 0.3 : 0} />
+          <span className="stand-name">{shortName(f)}</span>
+        </a>
       ))}
-    </span>
+    </div>
   );
 }
 
-export function Hero({ session, terminalActive, onOpenCase }) {
+export function Hero({ motion, onOpenCase }) {
   return (
-    <section className="hero" id="top" aria-label="Introduction">
-      <div className="hero-bg" aria-hidden="true">
-        <div className="hero-grid" />
-        <div className="hero-grid hero-grid-lit" />
-        <div className="hero-glow" />
-        <div className="blob blob-a" />
-        <div className="blob blob-b" />
-      </div>
-      <div className="container">
-        <div className="hero-inner">
-          <div>
-            <div className="status-pill reveal">
-              <span className="pulse" />
-              <span>{profile.status}</span>
-            </div>
-            <h1 className="reveal" style={{ "--d": "60ms" }}>
-              <span className="line">John Charles</span>
-              <span className="line grad-text">JT.</span>
-            </h1>
-            <p className="role-line reveal" style={{ "--d": "120ms" }}>
-              <span>~/</span>
-              <RoleRotator roles={profile.roles} />
-            </p>
-            <p className="hero-lead reveal" style={{ "--d": "180ms" }}>
-              I build <strong>systems end to end</strong> and research <strong>handwriting recognition</strong>: a home inventory with git as its
-              database, a finance tracker that never leaves localhost, and a model that reads handwriting on a laptop CPU.
-            </p>
-            <div className="hero-cta reveal" style={{ "--d": "240ms" }}>
-              <a className="btn btn-primary" href="#work">
-                See my projects <Icon name="arrowRight" />
+    <>
+      <section className="hero f-yellow" id="top" aria-label="Introduction">
+        <div className="wrap hero-in">
+          <h1>
+            {profile.name.split(" ").map((w, i) => (
+              <span key={w}>{i ? ` ${w}` : w}</span>
+            ))}
+          </h1>
+          <div className="hero-copy">
+            <p className="lead">{profile.summary}</p>
+            <div className="btns">
+              <a className="btn" href="#work">
+                See the projects <Icon name="arrowDown" />
               </a>
-              <a className="btn" href="#contact">
-                <Icon name="mail" /> Get in touch
+              <a className="btn btn-line" href="#contact">
+                Get in touch
               </a>
               {profile.resumeUrl && (
-                <a className="btn" href={profile.resumeUrl} target="_blank" rel="noreferrer">
+                <a className="btn btn-line" href={profile.resumeUrl} target="_blank" rel="noreferrer">
                   <Icon name="download" /> Résumé
                 </a>
               )}
             </div>
-            <div className="hero-meta reveal" style={{ "--d": "300ms" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <ul className="meta">
+              <li>
                 <Icon name="pin" /> {profile.location}
-              </span>
-              <a href={links.github} target="_blank" rel="noreferrer">
-                <Icon name="github" /> John-C7
-              </a>
-              <a href={links.linkedin} target="_blank" rel="noreferrer">
-                <Icon name="linkedin" /> john-charles-jt
-              </a>
-            </div>
+              </li>
+              <li>
+                <a href={links.github} target="_blank" rel="noreferrer">
+                  <Icon name="github" /> GitHub
+                </a>
+              </li>
+              <li>
+                <a href={links.linkedin} target="_blank" rel="noreferrer">
+                  <Icon name="linkedin" /> LinkedIn
+                </a>
+              </li>
+            </ul>
           </div>
-          <div className="reveal" style={{ "--d": "200ms", minWidth: 0 }}>
-            <Terminal session={session} active={terminalActive} />
-            <p className="term-hint">
-              <Icon name="terminal" width="14" height="14" /> It's interactive — click and type <span className="kbd">help</span>
-            </p>
-          </div>
+          <Trio motion={motion} />
         </div>
-
-        <ul className="proof reveal" style={{ "--d": "360ms" }} aria-label="Measured results">
+      </section>
+      <section className="proof" aria-label="Measured results">
+        <ul className="wrap proof-in">
           {proof.map((p) => (
             <li key={p.value}>
               <b>{p.value}</b>
               <span>{p.label}</span>
               {p.caseId && (
-                <button onClick={() => onOpenCase(p.caseId)} aria-haspopup="dialog" aria-label={`How: ${p.value} ${p.label}`}>
-                  How <Icon name="arrowRight" />
+                <button onClick={() => onOpenCase(p.caseId)} aria-haspopup="dialog">
+                  How<span className="sr-only"> the {caseById[p.caseId].title} figure was measured</span> <Icon name="arrowRight" />
                 </button>
               )}
             </li>
           ))}
         </ul>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

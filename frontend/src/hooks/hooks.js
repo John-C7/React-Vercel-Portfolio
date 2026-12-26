@@ -1,48 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
-export const prefersReducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/**
- * One shared IntersectionObserver reveals every `.reveal` element once.
- * Uses a MutationObserver so elements rendered later (filters, tabs) are picked up too.
- */
-export function useRevealOnScroll() {
-  useEffect(() => {
-    document.documentElement.classList.add("js");
-    if (!("IntersectionObserver" in window) || prefersReducedMotion()) {
-      document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
-    );
-    const observe = (root) =>
-      root.querySelectorAll?.(".reveal:not(.in)").forEach((el) => io.observe(el));
-    observe(document);
-    const mo = new MutationObserver((muts) => {
-      for (const m of muts)
-        m.addedNodes.forEach((n) => {
-          if (n.nodeType !== 1) return;
-          if (n.matches(".reveal:not(.in)")) io.observe(n);
-          observe(n);
-        });
-    });
-    mo.observe(document.getElementById("root"), { childList: true, subtree: true });
-    return () => {
-      io.disconnect();
-      mo.disconnect();
-    };
-  }, []);
-}
+import { motionOn } from "../motion/motion";
 
 /** Tracks which section is currently under the header, for nav highlighting. */
 export function useActiveSection(ids) {
@@ -73,28 +30,6 @@ export function useActiveSection(ids) {
   return active;
 }
 
-/** Boolean flag that flips once the page has scrolled past `offset` px (rAF-throttled, passive). */
-export function useScrolled(offset = 12) {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    let ticking = false;
-    const read = () => {
-      ticking = false;
-      setScrolled(window.scrollY > offset);
-    };
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(read);
-      }
-    };
-    read();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [offset]);
-  return scrolled;
-}
-
 /** Follows a media query. */
 export function useMedia(query) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
@@ -106,6 +41,17 @@ export function useMedia(query) {
     return () => m.removeEventListener("change", read);
   }, [query]);
   return matches;
+}
+
+/** False at first, then true once the browser has had time to show the top of the page. */
+export function useIdle() {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    const go = () => setIdle(true);
+    const id = window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1200 }) : setTimeout(go, 200);
+    return () => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  return idle;
 }
 
 const CASE_HASH = /^#\/case\/([\w-]+)$/;
@@ -149,11 +95,22 @@ export function useCaseRoute(isKnown) {
   return [id, open, close];
 }
 
-const systemTheme = () =>
-  window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-
+/** The theme is on <html> before the page is drawn (see index.html). It follows the system until a visitor picks one. */
 export function useTheme() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || systemTheme());
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      try {
+        if (localStorage.getItem("theme")) return;
+      } catch {}
+      const next = m.matches ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      setTheme(next);
+    };
+    m.addEventListener("change", follow);
+    return () => m.removeEventListener("change", follow);
+  }, []);
   // `toggle()` flips the theme; `toggle("dark")` sets it.
   const toggle = useCallback((want) => {
     setTheme((t) => {
@@ -162,7 +119,7 @@ export function useTheme() {
         document.documentElement.dataset.theme = next;
       };
       // View Transitions give a smooth cross-fade where supported.
-      if (document.startViewTransition && !prefersReducedMotion()) document.startViewTransition(apply);
+      if (document.startViewTransition && motionOn()) document.startViewTransition(apply);
       else apply();
       try {
         localStorage.setItem("theme", next);
@@ -184,27 +141,6 @@ export function useToast() {
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
   return [msg, show];
-}
-
-/**
- * Pointer-follow spotlight for `.spot` cards — one delegated listener, fine pointers only.
- * The paint lives in CSS behind `html.fx`, so the listener follows the same preference:
- * with cursor effects off there is nothing to draw, and nothing to measure.
- */
-export function useSpotlight(enabled = true) {
-  useEffect(() => {
-    if (!enabled) return;
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const onMove = (e) => {
-      const card = e.target.closest?.(".spot");
-      if (!card) return;
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    };
-    document.addEventListener("pointermove", onMove, { passive: true });
-    return () => document.removeEventListener("pointermove", onMove);
-  }, [enabled]);
 }
 
 export async function copyText(text) {

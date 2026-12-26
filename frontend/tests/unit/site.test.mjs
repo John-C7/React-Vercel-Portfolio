@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOME, jsonLd, noscript, robots, sitemap } from "../../site/plugin.js";
+import { HOME, jsonLd, noscript, robots, shell, sitemap } from "../../site/plugin.js";
 
 test("search engines get one address, a sitemap and the right person", () => {
   assert.match(robots, new RegExp(`Sitemap: ${HOME}sitemap.xml`));
@@ -13,4 +13,9 @@ test("search engines get one address, a sitemap and the right person", () => {
 test("structured data can't break out of its script tag, and the no-JS page has the work on it", () => {
   assert.doesNotMatch(jsonLd(), /</);
   assert.match(noscript(), /lastseen/);
+});
+
+test("the name and first sentence are in the page before any script runs", () => {
+  assert.match(shell(), /<h1><span>John<\/span><span> Charles<\/span><span> JT<\/span><\/h1>/);
+  assert.match(shell(), /Associate Engineer at IG Group/);
 });

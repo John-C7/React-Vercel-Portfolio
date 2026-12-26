@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "./hooks";
+import { useCallback, useRef, useState } from "react";
+import { scrollBehavior } from "../motion/motion";
 import { runCommand } from "./commands";
 
-// Intro script. `cmd` lines are typed, everything else prints instantly.
-// Each segment is [className, text]; classes map to terminal colours in CSS.
-const SCRIPT = [
-  { cmd: "whoami" },
-  { out: [["c", "john-charles-jt"], ["o", " — engineer & OCR researcher"]] },
+// What the terminal shows when it is first opened. Each segment is [className, text]; classes map to
+// terminal colours in CSS.
+const INTRO = [
   { cmd: "cat now.yaml" },
+  { out: [["k", "name"], ["o", ":     john-charles-jt, engineer and OCR researcher"]] },
   { out: [["k", "role"], ["o", ":     Associate Engineer, IG Group"]] },
   { out: [["k", "research"], ["o", ": [ocr, conformer-ctc, llm correction]"]] },
   { out: [["k", "building"], ["o", ": [lastseen, financial-tracker]"]] },
   { cmd: "ocr eval --set iam-test" },
-  { out: [["g", "✔ "], ["o", "4.84% character error on 2,915 lines"]] },
+  { out: [["g", "ok "], ["o", "4.84% character error on 2,915 lines"]] },
+  { out: [["o", "This terminal drives the page. Type "], ["k", "help"], ["o", " to see how."]] },
 ];
 
-const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+const go = (id) => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior() });
 
 function downloadFile(href, name) {
   const a = document.createElement("a");
@@ -26,51 +26,10 @@ function downloadFile(href, name) {
   a.remove();
 }
 
-/**
- * One terminal session shared by the hero terminal and the floating side-panel terminal,
- * so whatever a visitor typed up top is already there when they open the panel.
- * `run` returns true when the command navigated somewhere on the page.
- */
+/** The terminal's lines, history and commands. `run` returns true when a command moved the page. */
 export function useTerminalSession({ onTheme, onOpenCase, onFilter }) {
-  const [lines, setLines] = useState([]); // {cmd} | {out}
-  const [typing, setTyping] = useState(""); // command currently being typed by the intro
-  const [done, setDone] = useState(false);
+  const [lines, setLines] = useState(INTRO); // {cmd} | {out}
   const history = useRef([]); // commands the visitor ran, oldest first
-
-  // Play the intro script once, character by character.
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setLines(SCRIPT);
-      setDone(true);
-      return;
-    }
-    let cancelled = false;
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    (async () => {
-      await wait(500);
-      for (const step of SCRIPT) {
-        if (cancelled) return;
-        if (step.cmd) {
-          for (let i = 1; i <= step.cmd.length; i++) {
-            if (cancelled) return;
-            setTyping(step.cmd.slice(0, i));
-            await wait(28 + Math.random() * 40);
-          }
-          await wait(160);
-          setTyping("");
-          setLines((l) => [...l, step]);
-          await wait(220);
-        } else {
-          setLines((l) => [...l, step]);
-          await wait(90);
-        }
-      }
-      if (!cancelled) setDone(true);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const run = useCallback(
     (raw) => {
@@ -113,5 +72,5 @@ export function useTerminalSession({ onTheme, onOpenCase, onFilter }) {
   /** Prints the choices for an ambiguous Tab, the way a shell does. */
   const suggest = useCallback((hits) => setLines((l) => [...l, { out: [["o", hits.join("   ")]] }]), []);
 
-  return { lines, typing, done, run, suggest, history };
+  return { lines, run, suggest, history };
 }

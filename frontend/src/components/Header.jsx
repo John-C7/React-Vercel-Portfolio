@@ -1,129 +1,133 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { nav, links, profile } from "../data/content";
-import { useScrolled } from "../hooks/hooks";
+import { useEffect, useRef, useState } from "react";
+import { links, profile } from "../data/content";
 import { Icon } from "./Icon";
 
-export function Header({ active, theme, onToggleTheme, fx, onToggleFx, onOpenPalette }) {
-  const scrolled = useScrolled(12);
+export const SECTIONS = [
+  { id: "work", label: "Projects" },
+  { id: "research", label: "Research" },
+  { id: "record", label: "Record" },
+  { id: "skills", label: "Skills" },
+  { id: "contact", label: "Contact" },
+];
+
+export function Header({ active, theme, onToggleTheme, motion, onToggleMotion, onOpenPalette, dockOpen, onToggleDock }) {
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    document.body.classList.toggle("no-scroll", open);
-    if (!open) return;
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
-    const onResize = () => window.innerWidth >= 960 && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [open]);
-
-  // A single pill slides between nav links instead of each link painting its own background.
-  const navRef = useRef(null);
-  const [pill, setPill] = useState(null);
-  useLayoutEffect(() => {
-    const measure = () => {
-      const a = navRef.current?.querySelector("a.active");
-      setPill(a ? { x: a.offsetLeft, w: a.offsetWidth } : null);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    document.fonts?.ready.then(measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [active]);
-
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const themeName = `Switch to ${theme === "dark" ? "light" : "dark"} theme`;
+  const close = () => setOpen(false);
 
   return (
     <>
-      <header className={`site-header${scrolled || open ? " scrolled" : ""}`}>
-        <div className="container header-inner">
-          <a href="#top" className="brand" onClick={() => setOpen(false)}>
-            <span className="brand-mark" aria-hidden="true">
-              JC
-            </span>
-            <span>
-              {profile.shortName}
-              <span className="sr-only">, back to top</span>
-            </span>
+      <header className="bar">
+        <div className="wrap bar-in">
+          <a href="#top" className="brand">
+            {profile.name}
+            <span className="sr-only">, back to top</span>
           </a>
-
-          <nav className="nav-links" aria-label="Primary" ref={navRef}>
-            <span
-              className={`nav-pill${pill ? " show" : ""}`}
-              aria-hidden="true"
-              style={pill ? { transform: `translateX(${pill.x}px)`, width: `${pill.w}px` } : undefined}
-            />
-            {nav.map((n) => (
-              <a key={n.id} href={`#${n.id}`} className={active === n.id ? "active" : undefined} aria-current={active === n.id ? "true" : undefined}>
+          <nav className="bar-nav" aria-label="Primary">
+            {SECTIONS.map((n) => (
+              <a key={n.id} href={`#${n.id}`} aria-current={active === n.id ? "true" : undefined}>
                 {n.label}
               </a>
             ))}
           </nav>
-
-          <div className="header-actions">
-            <button className="palette-trigger" onClick={onOpenPalette}>
+          <div className="bar-tools">
+            <button className="tool search" onClick={onOpenPalette} title="Search this page">
               <Icon name="search" />
-              <span>Jump to…</span>
-              <span className="kbd">{isMac ? "⌘K" : "Ctrl K"}</span>
-              <span className="sr-only">, open command menu</span>
+              <span className="search-text">
+                Search<span className="sr-only"> this page, open command menu</span>
+              </span>
+              <kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd>
             </button>
             <button
-              className={`icon-btn fx-toggle${fx ? " on" : ""}`}
-              onClick={onToggleFx}
-              aria-pressed={fx}
-              aria-label="Cursor effects"
-              title={fx ? "Cursor effects: on" : "Cursor effects: off"}
+              className="tool wide-only"
+              onClick={onToggleDock}
+              aria-label={dockOpen ? "Close terminal" : "Open terminal"}
+              aria-expanded={dockOpen}
+              aria-controls="term-dock"
+              title="Terminal"
             >
-              <Icon name="pointer" />
+              <Icon name="terminal" />
             </button>
-            <button className="icon-btn" onClick={onToggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+            <button
+              className="tool wide-only"
+              onClick={onToggleMotion}
+              aria-pressed={motion}
+              aria-label="Motion"
+              title={motion ? "Motion is on" : "Motion is off"}
+            >
+              <Icon name={motion ? "motion" : "still"} />
+            </button>
+            <button className="tool wide-only" onClick={onToggleTheme} aria-label={themeName} title={themeName}>
               <Icon name={theme === "dark" ? "sun" : "moon"} />
             </button>
             <button
-              className="icon-btn menu-btn"
-              aria-label={open ? "Close menu" : "Open menu"}
+              className="tool menu-btn"
+              aria-label="Open menu"
+              aria-haspopup="dialog"
               aria-expanded={open}
               aria-controls="mobile-menu"
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => setOpen(true)}
             >
-              <span className="bars">
-                <span className="bar" />
-                <span className="bar" />
-                <span className="bar" />
-              </span>
+              <Icon name="menu" />
             </button>
           </div>
         </div>
       </header>
 
-      <div id="mobile-menu" className={`mobile-menu${open ? " open" : ""}`} aria-hidden={!open} inert={!open}>
-        {nav.map((n, i) => (
-          <a key={n.id} href={`#${n.id}`} className={`m-link${active === n.id ? " active" : ""}`} onClick={() => setOpen(false)}>
-            <span className="mono">{String(i + 1).padStart(2, "0")}</span>
-            {n.label}
-          </a>
-        ))}
-        <div className="m-foot">
-          <a className="btn btn-sm" href={links.github} target="_blank" rel="noreferrer">
+      <Menu open={open} onClose={close}>
+        <nav aria-label="Sections">
+          {SECTIONS.map((n) => (
+            <a key={n.id} href={`#${n.id}`} className="menu-link" onClick={close}>
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        <div className="menu-tools">
+          <button onClick={() => (close(), onToggleDock())}>
+            <Icon name="terminal" /> Open terminal
+          </button>
+          <button onClick={onToggleTheme}>
+            <Icon name={theme === "dark" ? "sun" : "moon"} /> {themeName}
+          </button>
+          <button onClick={onToggleMotion} aria-pressed={motion}>
+            <Icon name={motion ? "motion" : "still"} /> Motion <span aria-hidden="true">{motion ? "on" : "off"}</span>
+          </button>
+          <a href={links.github} target="_blank" rel="noreferrer">
             <Icon name="github" /> GitHub
           </a>
-          <a className="btn btn-sm" href={links.linkedin} target="_blank" rel="noreferrer">
+          <a href={links.linkedin} target="_blank" rel="noreferrer">
             <Icon name="linkedin" /> LinkedIn
           </a>
-          <button
-            className="btn btn-sm"
-            onClick={() => {
-              setOpen(false);
-              onOpenPalette();
-            }}
-          >
-            <Icon name="search" /> Search
-          </button>
         </div>
-      </div>
+      </Menu>
     </>
+  );
+}
+
+/** The phone menu is a native modal dialog, which brings the focus trap, Escape and an inert page. */
+function Menu({ open, onClose, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 900px)");
+    wide.addEventListener("change", onClose);
+    return () => wide.removeEventListener("change", onClose);
+  }, [open, onClose]);
+  return (
+    <dialog id="mobile-menu" className="menu" ref={ref} aria-label="Menu" onClose={onClose}>
+      <div className="menu-head">
+        <span className="brand">{profile.name}</span>
+        <button className="tool" onClick={onClose} aria-label="Close menu">
+          <Icon name="close" />
+        </button>
+      </div>
+      {children}
+    </dialog>
   );
 }

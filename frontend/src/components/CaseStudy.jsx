@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { caseStudies } from "../data/caseStudies";
 import { Diagram } from "./Diagram";
+import { Machine } from "../machine/Machine";
+import { fieldOf } from "./Flagship";
+import { SHUT } from "./Hero";
 import { Icon } from "./Icon";
 import { LinkButtons, VisibilityBadge } from "./Shared";
 
@@ -19,9 +22,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
     if (!open || !d) return;
     const opener = document.activeElement;
     d.showModal();
-    document.body.classList.add("no-scroll");
     return () => {
-      document.body.classList.remove("no-scroll");
       // The dialog has left the page by now, so hand focus back ourselves.
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
@@ -41,7 +42,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
   return (
     <dialog
       ref={ref}
-      className="case"
+      className={`case f-${fieldOf(study.id)}`}
       aria-labelledby="case-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -51,10 +52,10 @@ export function CaseStudy({ study, onClose, onOpen }) {
     >
       <div className="case-sheet">
         <div className="case-bar">
-          <span className="mono">
-            case study {at + 1} / {caseStudies.length}
+          <span>
+            Case study {at + 1} of {caseStudies.length}
           </span>
-          <button className="icon-btn" onClick={onClose} aria-label="Close case study">
+          <button className="tool" onClick={onClose} aria-label="Close case study">
             <Icon name="close" />
           </button>
         </div>
@@ -69,7 +70,8 @@ export function CaseStudy({ study, onClose, onOpen }) {
               {study.title}
             </h2>
             <p className="case-tagline">{study.tagline}</p>
-            <p>{study.problem}</p>
+            <p className="case-problem">{study.problem}</p>
+            <Machine key={study.id} id={study.id} lean crop={SHUT} className="case-machine" />
           </header>
 
           <section aria-labelledby="case-arch">
@@ -102,8 +104,8 @@ export function CaseStudy({ study, onClose, onOpen }) {
                   <dt>{m.label}</dt>
                   <dd>
                     <b>{m.value}</b>
-                    <span>{m.on}</span>
-                    <span className="mono">{m.source}</span>
+                    <span>Measured on {m.on}</span>
+                    <span>Source: {m.source}</span>
                   </dd>
                 </div>
               ))}
@@ -114,20 +116,18 @@ export function CaseStudy({ study, onClose, onOpen }) {
 
           <section aria-labelledby="case-stack">
             <h3 id="case-stack">Built with</h3>
-            <div className="tag-row">
-              {study.stack.map((s) => (
-                <span className="chip" key={s}>
-                  {s}
-                </span>
-              ))}
-            </div>
-            <div className="case-links">
-              {study.links.length ? <LinkButtons items={study.links} /> : <p className="note">The source is private, so there is no code link here.</p>}
+            <p>{study.stack.join(", ")}</p>
+            <div className="btns">
+              {study.links.length ? (
+                <LinkButtons items={study.links} />
+              ) : (
+                <p className="note">The source is private, so there is no code link here.</p>
+              )}
             </div>
           </section>
 
           <button className="case-next" onClick={() => onOpen(next.id)}>
-            <span className="mono">next case study</span>
+            <span>Next case study</span>
             <b>
               {next.title} <Icon name="arrowRight" />
             </b>
@@ -165,7 +165,7 @@ function Comparison({ table }) {
                     {cell}
                     {table.best[r] === c && <span className="sr-only"> (better)</span>}
                   </td>
-                )
+                ),
               )}
             </tr>
           ))}

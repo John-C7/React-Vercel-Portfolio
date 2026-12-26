@@ -1,4 +1,5 @@
-// Build-time page setup: meta tags, structured data, robots.txt, sitemap and the no-JavaScript page.
+// Build-time page setup: meta tags, structured data, robots.txt, sitemap the no-JavaScript page
+// and the words of the first screen.
 import { achievements, featured, links, profile, research } from "../src/data/content.js";
 import { caseStudies } from "../src/data/caseStudies.js";
 
@@ -45,6 +46,7 @@ export function jsonLd() {
 
 export function noscript() {
   return `<noscript>
+      <style>#root { display: none }</style>
       <main style="max-width:720px;margin:0 auto;padding:24px;font-family:system-ui;line-height:1.6">
         <h1>${esc(profile.name)}</h1>
         <p>${esc(profile.summary)}</p>
@@ -59,6 +61,15 @@ export function noscript() {
     </noscript>`;
 }
 
+/**
+ * The top of the page as plain HTML, so the name and the first sentence are there before the script
+ * runs. The script then takes these elements over: keep them in step with Header.jsx and Hero.jsx.
+ */
+export function shell() {
+  const words = profile.name.split(" ").map((w, i) => `<span>${i ? " " : ""}${esc(w)}</span>`);
+  return `<a class="skip-link" href="#main">Skip to content</a><header class="bar"><div class="wrap bar-in"><a href="#top" class="brand">${esc(profile.name)}</a></div></header><main id="main" tabindex="-1"><section class="hero f-yellow" id="top" aria-label="Introduction"><div class="wrap hero-in"><h1>${words.join("")}</h1><div class="hero-copy"><p class="lead">${esc(profile.summary)}</p></div></div></section></main>`;
+}
+
 export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${HOME}sitemap.xml\n`;
 export const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${HOME}</loc></url>\n</urlset>\n`;
 
@@ -71,7 +82,8 @@ export function sitePlugin() {
         html
           .replaceAll("__SITE__", HOME)
           .replace("__JSON_LD__", () => `<script type="application/ld+json">${jsonLd()}</script>`)
-          .replace("__NOSCRIPT__", () => noscript()),
+          .replace("__NOSCRIPT__", () => noscript())
+          .replace("__SHELL__", () => shell()),
     },
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robots });

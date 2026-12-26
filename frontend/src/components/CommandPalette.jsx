@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { hackathonWins, links, nav, profile, projectFilters, projects, research } from "../data/content";
 import { caseStudies } from "../data/caseStudies";
-import { copyText, prefersReducedMotion } from "../hooks/hooks";
+import { copyText } from "../hooks/hooks";
+import { scrollBehavior } from "../motion/motion";
 import { Icon } from "./Icon";
+import { plain } from "./Shared";
 
-const scrollTo = (id) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 const open = (href) => window.open(href, "_blank", "noopener");
 
 // Ranking: whole-query substring hits in the label beat hits in group/hint text;
@@ -27,7 +28,7 @@ function subsequence(text, q) {
   return true;
 }
 
-export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx, onOpenTerminal, onOpenCase, onFilter, toast }) {
+export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, toast }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const inputRef = useRef(null);
@@ -37,11 +38,39 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
   const items = useMemo(
     () => [
       ...nav.map((n) => ({ group: "Go to", icon: "hash", label: n.label, run: () => scrollTo(n.id) })),
-      ...caseStudies.map((c) => ({ group: "Case studies", icon: "layers", label: c.title, hint: c.visibility === "private" ? "private" : undefined, keywords: `${c.id} ${c.aliases.join(" ")} ${c.stack.join(" ")} architecture`, run: () => onOpenCase(c.id) })),
-      ...hackathonWins.map((f) => ({ group: "Projects", icon: "code", label: f.title, hint: f.kicker?.replace(/^\W+/, ""), keywords: `${f.id} ${f.stack.join(" ")}`, run: () => scrollTo(`work-${f.id}`) })),
-      ...research.map((r, i) => ({ group: "Research", icon: "book", label: `Paper ${i + 1}: ${r.title}`, hint: r.date, run: () => open(r.links[0].href) })),
+      ...caseStudies.map((c) => ({
+        group: "Case studies",
+        icon: "layers",
+        label: c.title,
+        hint: c.visibility === "private" ? "private" : undefined,
+        keywords: `${c.id} ${c.aliases.join(" ")} ${c.stack.join(" ")} architecture`,
+        run: () => onOpenCase(c.id),
+      })),
+      ...hackathonWins.map((f) => ({
+        group: "Projects",
+        icon: "code",
+        label: f.title,
+        hint: plain(f.kicker),
+        keywords: `${f.id} ${f.stack.join(" ")}`,
+        run: () => scrollTo(`work-${f.id}`),
+      })),
+      ...research.map((r, i) => ({
+        group: "Research",
+        icon: "book",
+        label: `Paper ${i + 1}: ${r.title}`,
+        hint: r.date,
+        run: () => open(r.links[0].href),
+      })),
       ...projects.map((p) => ({ group: "Projects", icon: "code", label: p.title, keywords: p.stack.join(" "), run: () => open(p.live || p.code) })),
-      ...projectFilters.filter((f) => f.key !== "all").map((f) => ({ group: "Projects", icon: "filter", label: `Show ${f.label} projects`, keywords: "filter", run: () => (onFilter(f.key), scrollTo("more-projects")) })),
+      ...projectFilters
+        .filter((f) => f.key !== "all")
+        .map((f) => ({
+          group: "Projects",
+          icon: "filter",
+          label: `Show ${f.label} projects`,
+          keywords: "filter",
+          run: () => (onFilter(f.key), scrollTo("more-projects")),
+        })),
       { group: "Links", icon: "github", label: "GitHub", hint: "John-C7", run: () => open(links.github) },
       { group: "Links", icon: "linkedin", label: "LinkedIn", hint: "john-charles-jt", run: () => open(links.linkedin) },
       { group: "Links", icon: "leetcode", label: "LeetCode", run: () => open(links.leetcode) },
@@ -52,15 +81,21 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
         icon: "copy",
         label: "Copy email address",
         hint: profile.email,
-        run: async () => (await copyText(profile.email)) && toast("Email copied to clipboard"),
+        run: async () => (await copyText(profile.email)) && toast("Email address copied"),
       },
       { group: "Actions", icon: "mail", label: "Send an email", run: () => (window.location.href = `mailto:${profile.email}`) },
       { group: "Actions", icon: "sun", label: "Toggle light / dark theme", run: () => onToggleTheme() },
       { group: "Actions", icon: "terminal", label: "Open terminal", hint: "`", keywords: "shell console chat", run: onOpenTerminal },
-      { group: "Actions", icon: "pointer", label: `Turn cursor effects ${fx ? "off" : "on"}`, keywords: "fx animation motion", run: onToggleFx },
+      {
+        group: "Actions",
+        icon: motion ? "still" : "motion",
+        label: `Turn motion ${motion ? "off" : "on"}`,
+        keywords: "animation effects",
+        run: onToggleMotion,
+      },
       { group: "Actions", icon: "arrowUp", label: "Back to top", run: () => scrollTo("top") },
     ],
-    [onToggleTheme, onToggleFx, onOpenTerminal, onOpenCase, onFilter, fx, toast]
+    [onToggleTheme, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, motion, toast],
   );
 
   const results = useMemo(() => {
@@ -79,10 +114,8 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
     lastFocus.current = document.activeElement;
     setQ("");
     setSel(0);
-    document.body.classList.add("no-scroll");
     requestAnimationFrame(() => inputRef.current?.focus());
     return () => {
-      document.body.classList.remove("no-scroll");
       lastFocus.current?.focus?.({ preventScroll: true });
     };
   }, [isOpen]);
@@ -97,7 +130,7 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
 
   const choose = (it) => {
     onClose();
-    // Let the palette unmount (and body scroll unlock) before scrolling.
+    // Let the palette unmount before scrolling.
     requestAnimationFrame(() => it.run());
   };
 
@@ -138,7 +171,7 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
             autoComplete="off"
             spellCheck="false"
           />
-          <button className="kbd" onClick={onClose} aria-label="esc, close">
+          <button className="esc" onClick={onClose} aria-label="esc, close">
             esc
           </button>
         </div>
@@ -164,7 +197,7 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
                   tabIndex={-1}
                 >
                   <Icon name={it.icon} />
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.label}</span>
+                  <span className="palette-label">{it.label}</span>
                   {it.hint && <span className="hint">{it.hint}</span>}
                 </button>
               </div>
@@ -173,14 +206,10 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, fx, onToggleFx,
         </div>
         <div className="palette-foot" aria-hidden="true">
           <span>
-            <span className="kbd">↑</span>
-            <span className="kbd">↓</span> navigate
+            <kbd>↑</kbd> <kbd>↓</kbd> move
           </span>
           <span>
-            <span className="kbd">↵</span> open
-          </span>
-          <span>
-            <span className="kbd">esc</span> close
+            <kbd>Enter</kbd> open
           </span>
         </div>
       </div>
