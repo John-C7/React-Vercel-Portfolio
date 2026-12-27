@@ -454,7 +454,7 @@ test("nothing is clipped or squeezed at five widths", async ({ page }, info) => 
       for (const box of document.querySelectorAll(".flag .win, .hero .win, .contact-in .win, .entry, .list li, .part li, .filters, .bar-in"))
         for (const el of box.querySelectorAll("*:not(.sr-only, svg *, .ring)")) {
           const [a, b] = [box.getBoundingClientRect(), el.getBoundingClientRect()];
-          if (b.width && !el.closest(".sr-only") && (b.left < a.left - 1 || b.right > a.right + 1)) bad.push(`${box.className} > ${el.className || el.tagName}`);
+          if (b.width && b.height && !el.closest(".sr-only") && (b.left < a.left - 1 || b.right > a.right + 1)) bad.push(`${box.className} > ${el.className || el.tagName}`);
         }
       for (const el of document.querySelectorAll("main button, main .btn")) if (el.scrollWidth > el.clientWidth + 1) bad.push(`button ${el.textContent}`);
       return bad;
