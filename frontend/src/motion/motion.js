@@ -15,7 +15,9 @@ const wanted = () => {
 
 /** Whether motion is allowed right now, for code outside a component. */
 export const motionOn = () => document.documentElement.classList.contains("motion");
-export const scrollBehavior = () => (motionOn() ? "smooth" : "auto");
+const scrollBehavior = () => (motionOn() ? "smooth" : "auto");
+
+export const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 
 /** The Motion switch: it follows the system setting until the visitor picks for themselves. */
 export function useMotion() {

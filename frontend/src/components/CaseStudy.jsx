@@ -1,15 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { caseStudies } from "../data/caseStudies";
+import { featured } from "../data/content";
+import { pathOf } from "../places";
 import { Diagram } from "./Diagram";
-import { Machine } from "../machine/Machine";
-import { fieldOf } from "./Flagship";
-import { SHUT } from "./Hero";
 import { Icon } from "./Icon";
 import { LinkButtons, VisibilityBadge, capital } from "./Shared";
 
 /**
- * One case study in a side drawer. A native modal <dialog> supplies the focus trap, the inert page
- * behind it and Escape.
+ * One case study in a window of its own. A native modal <dialog> supplies the focus trap, the inert page
+ * behind it and Escape. It opens in a layout effect, so that it is already there when the browser takes
+ * its second picture for the window to grow into (see motion/morph.js).
  */
 export function CaseStudy({ study, onClose, onOpen }) {
   const ref = useRef(null);
@@ -17,7 +17,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
   const title = useRef(null);
   const open = Boolean(study);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!open || !d) return;
     const opener = document.activeElement;
@@ -29,7 +29,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
   }, [open]);
 
   // A new study starts at the top, with its heading announced.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!study) return;
     scroller.current?.scrollTo(0, 0);
     title.current?.focus({ preventScroll: true });
@@ -42,7 +42,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
   return (
     <dialog
       ref={ref}
-      className={`case f-${fieldOf(study.id)}`}
+      className="case"
       aria-labelledby="case-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -54,9 +54,9 @@ export function CaseStudy({ study, onClose, onOpen }) {
     >
       <div className="case-sheet">
         <div className="case-bar">
-          <span>
-            Case study {at + 1} of {caseStudies.length}
-          </span>
+          <p className="win-path">
+            <span>{pathOf(`work-${study.id}`)}</span> <b>case study</b>
+          </p>
           <button className="tool" onClick={onClose} aria-label="Close case study">
             <Icon name="close" />
           </button>
@@ -73,8 +73,16 @@ export function CaseStudy({ study, onClose, onOpen }) {
             </h2>
             <p className="case-tagline">{study.tagline}</p>
             <p className="case-problem">{study.problem}</p>
-            <Machine key={study.id} id={study.id} lean crop={SHUT} className="case-machine" />
           </header>
+
+          <section aria-labelledby="case-short">
+            <h3 id="case-short">In short</h3>
+            <ul className="points">
+              {featured[at].points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </section>
 
           <section aria-labelledby="case-arch">
             <h3 id="case-arch">Architecture</h3>

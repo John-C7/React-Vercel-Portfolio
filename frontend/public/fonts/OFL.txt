@@ -1,4 +1,11 @@
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Space Grotesk
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+Inter
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+JetBrains Mono
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Nothing You Could Do (letter outlines only, in src/toys/hand.js)
+Copyright 2010 Kimberly Geswein
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

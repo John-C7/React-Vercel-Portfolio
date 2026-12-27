@@ -56,3 +56,5 @@ export function undo(log) {
   const last = standing(log).at(-1);
   return last ? add(log, { type: "retract", of: last.id, text: `retract ${last.id}: ${last.text}` }) : log;
 }
+/** Where to look next. */
+export const likeliest = (log) => Object.entries(chances(log)).reduce((a, b) => (b[1] > a[1] ? b : a))[0];

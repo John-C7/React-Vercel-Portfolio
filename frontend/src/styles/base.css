@@ -1,166 +1,142 @@
 /* Type, colour and the few controls every part of the page shares. */
 
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+/* Stand-ins sized to take up the room the real ones will, so nothing moves when those arrive. */
 @font-face {
-  font-family: "Archivo";
-  src: url("/fonts/archivo.woff2") format("woff2");
-  font-weight: 400 900;
-  font-stretch: 75% 125%;
-  font-display: swap;
-}
-/* Arial, sized to take up the room Archivo will, so nothing moves when the font arrives. */
-@font-face {
-  font-family: "Archivo Stand-in";
-  src: local("Arial"), local("Liberation Sans");
-  size-adjust: 99.3%;
-  ascent-override: 88%;
-  descent-override: 21%;
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue");
+  size-adjust: 107.1%;
+  ascent-override: 90.5%;
+  descent-override: 22.5%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Archivo Wide Stand-in";
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
-  font-weight: 400 900;
-  size-adjust: 127%;
-  ascent-override: 69%;
-  descent-override: 17%;
+  font-family: "Space Grotesk Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Neue Bold");
+  size-adjust: 104%;
+  ascent-override: 94.6%;
+  descent-override: 28.1%;
   line-gap-override: 0%;
 }
 
 :root {
   color-scheme: light;
-  --page: #ffffff;
-  --grey: #f1f1f1;
-  --on: #121212;
-  --soft: #55534d;
-  --title: var(--on);
-  --panel: #ffffff;
-  --inset: #f1f0ec;
-  --rule: #12121226;
-  --btn: #121212;
-  --btn-on: #ffffff;
-  --bright: #ffc917;
-  --wide: "Archivo", "Archivo Wide Stand-in", "Arial Black", sans-serif;
-  --text: "Archivo", "Archivo Stand-in", system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --bar: 60px;
-  --pad: clamp(16px, 4vw, 48px);
-  --out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --bg: #f6f7fb;
+  --surface: #ffffff; /* a window */
+  --raised: #f0f2f8; /* something to press, or a strip, on a window */
+  --line: #dfe2eb;
+  --line-2: #c5cad8;
+  --text: #121521;
+  --text-2: #4a5164;
+  --text-3: #5d6477;
+  --accent: #5b36f0;
+  --accent-ink: #ffffff;
+  --accent-2: #0e7490;
+  --good: #2b7357;
+  --bad: #ad3d3a;
+  --glow: rgb(91 54 240 / 0.15);
+  --shade: 0 1px 2px rgb(18 21 33 / 0.05), 0 28px 56px -36px rgb(18 21 33 / 0.32);
+  --floor: #f3f4f9;
+  --wall: #e3e6ef;
+  --wall-2: #d5d9e5;
+  --box-top: #ffffff;
+  --box-front: #d3d8e4;
+  --box-side: #b3bacb;
+
+  --sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --display: "Space Grotesk", "Space Grotesk Fallback", var(--sans);
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bar: 64px; /* also in motion/spot.js */
+  --pad: clamp(16px, 4vw, 40px);
+  --side: 240px; /* the left column of every row, so they line up down the page */
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #121212;
-  --grey: #1b1b1b;
-  --on: #f6f3ea;
-  --soft: #b9b5aa;
-  --panel: #1f1f1f;
-  --inset: #2b2b2b;
-  --rule: #f6f3ea33;
-  --btn: #f6f3ea;
-  --btn-on: #121212;
+  --bg: #0b0d12;
+  --surface: #11141b;
+  --raised: #1a1e28;
+  --line: #222732;
+  --line-2: #363d4c;
+  --text: #e9ecf3;
+  --text-2: #a4abbd;
+  --text-3: #8d94a8;
+  --accent: #8b6cff;
+  --accent-ink: #0b0d12;
+  --accent-2: #22d3ee;
+  --good: #74bf9e;
+  --bad: #e2908a;
+  --glow: rgb(139 108 255 / 0.2);
+  --shade: 0 32px 64px -40px rgb(0 0 0 / 0.9);
+  --floor: #1c212c;
+  --wall: #272d3b;
+  --wall-2: #212632;
+  --box-top: #4a5266;
+  --box-front: #373e4f;
+  --box-side: #2a303e;
 }
-
-/* Colour fields. In the dark a field turns into a deep version of its hue and the title keeps the bright one. */
-.f-yellow { --field: #ffc917; --bright: #ffc917; }
-.f-violet { --field: #b9a5ff; --bright: #b9a5ff; }
-.f-green { --field: #3ecf8e; --bright: #3ecf8e; }
-.f-tomato { --field: #ff6b45; --bright: #ff6b45; }
-:is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #2b2822; background: var(--field); color: var(--on); }
-[data-theme="dark"] .f-yellow { --field: #171511; --panel: #25221b; --inset: #353126; }
-[data-theme="dark"] .f-violet { --field: #1d1740; --panel: #2a2258; --inset: #382e70; }
-[data-theme="dark"] .f-green { --field: #07281b; --panel: #0c3a28; --inset: #134a34; }
-[data-theme="dark"] .f-tomato { --field: #35130a; --panel: #4a1d11; --inset: #5d281a; }
-[data-theme="dark"] :is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #d6d1c4; --title: var(--bright); }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* The scrollbar has its place from the first paint, so the page keeps its width when the rest arrives. */
 html { overflow-y: scroll; -webkit-text-size-adjust: 100%; }
 /* Room for the header, on the places a link or the Tab key can go. As scroll-padding on the page it
    would also count for the header's own buttons, and focusing one would scroll the page. */
-main [id], main :is(a, button, [tabindex]) { scroll-margin-top: calc(var(--bar) + 12px); }
+main [id], main :is(a, button, [tabindex]) { scroll-margin-top: calc(var(--bar) + 16px); }
+main > section[id] { scroll-margin-top: calc(var(--bar) - 1px); }
 html.motion { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--on);
-  font: 450 17px/1.5 var(--text);
-  -webkit-font-smoothing: antialiased;
-}
-main:focus { outline: none; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+main:focus, .win:focus:not(:focus-visible) { outline: none; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
-h1, h2, h3, h4 { text-wrap: balance; }
-h1, h2 {
-  color: var(--title);
-  font: 850 1em/0.94 var(--wide);
-  font-stretch: 120%;
-  letter-spacing: -0.02em;
-}
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
 p { text-wrap: pretty; }
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
 svg { display: block; }
-kbd {
-  padding: 1px 6px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  font: 500 12px/1.5 var(--text);
-  white-space: nowrap;
-}
-:focus-visible { outline: 3px solid var(--on); outline-offset: 3px; border-radius: 3px; }
+i { font-style: normal; }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:where(a, input):focus-visible { border-radius: 4px; }
+kbd { padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 6px; color: var(--text-2); font: 400 12px/1.5 var(--mono); white-space: nowrap; }
 
-.wrap { width: min(100% - 2 * var(--pad), 1400px); margin-inline: auto; }
+.wrap { width: min(100% - 2 * var(--pad), 1160px); margin-inline: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip-link { position: fixed; z-index: 90; top: 8px; left: 8px; padding: 12px 18px; border-radius: 4px; background: var(--btn); color: var(--btn-on); translate: 0 -80px; }
+.skip-link { position: fixed; z-index: 90; top: 8px; left: 8px; padding: 12px 16px; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 600; translate: 0 -80px; }
 .skip-link:focus { translate: 0 0; }
+.path { color: var(--accent); font: 400 14px/1.5 var(--mono); }
+.soft { color: var(--text-3); }
 
-/* Buttons */
-.btns { display: flex; flex-wrap: wrap; gap: 10px; }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 48px;
-  padding: 10px 20px;
-  border: 2px solid var(--btn);
-  border-radius: 5px;
-  background: var(--btn);
-  color: var(--btn-on);
-  font-weight: 650;
-  line-height: 1.2;
-  text-decoration: none;
-}
-.btn svg { flex: none; width: 19px; height: 19px; }
-.btn-line { background: transparent; color: var(--on); border-color: var(--on); }
-.btn-small { min-height: 44px; padding: 8px 15px; font-size: 16px; }
-.btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+/* ---- Buttons ---- */
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 20px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); font-weight: 600; font-size: 15.5px; line-height: 1.25; }
+.btn svg { flex: none; width: 17px; height: 17px; }
+.btn-small { min-height: 44px; padding: 8px 14px; font-size: 14.5px; }
+.btn-go { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn[aria-disabled="true"] { border-color: var(--line); background: none; color: var(--text-3); cursor: default; }
 @media (hover: hover) {
-  .btn:not([aria-disabled="true"]):hover { background: transparent; color: var(--on); border-color: var(--on); }
-  .btn-line:not([aria-disabled="true"]):hover { background: var(--on); color: var(--btn-on); }
+  .btn:not([aria-disabled="true"]):hover { border-color: var(--text-3); }
+  .btn-go:not([aria-disabled="true"]):hover { border-color: var(--text); background: var(--text); color: var(--bg); }
 }
-.motion .btn { transition: background-color 0.15s, color 0.15s, transform 0.15s var(--out); }
-.motion .btn:not([aria-disabled="true"]):active { transform: translateY(2px); }
+.motion .btn { transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--out); }
+.motion .btn:not([aria-disabled="true"]):active { transform: scale(0.98); }
 
-.tool {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: none;
-  color: inherit;
-}
-.tool svg { width: 21px; height: 21px; }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 0.3em; }
+.more svg { width: 16px; height: 16px; }
 @media (hover: hover) {
-  .tool:hover { background: var(--inset); }
+  .more:hover { text-decoration-color: var(--accent); }
 }
-.vis { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; white-space: nowrap; }
-.vis svg { width: 16px; height: 16px; }
-.kicker { font-size: 16px; font-weight: 600; }
-.stack { color: var(--soft); font-size: 15.5px; }
-.points { display: grid; gap: 10px; }
-.points li { position: relative; padding-left: 22px; }
-.points li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 9px; height: 9px; background: var(--on); }
+.tool { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--text-2); }
+.tool svg { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .tool:hover { background: var(--raised); color: var(--text); }
+}
+.vis { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font: 400 13px/1.5 var(--sans); white-space: nowrap; }
+.vis svg { width: 14px; height: 14px; }
+.kicker { color: var(--text-3); font: 400 13px/1.55 var(--mono); }
+.stack { color: var(--text-3); font: 400 13px/1.7 var(--mono); }
+.points { display: grid; gap: 8px; }
+.points li { position: relative; padding-left: 20px; }
+.points li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 9px; height: 1px; background: var(--accent); }

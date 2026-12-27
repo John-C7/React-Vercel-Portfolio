@@ -1,4 +1,4 @@
-// The little home in lastseen's working part, drawn from the same angle as the machines.
+// The little home in the search for the keys, drawn at an angle.
 const COS = 0.819;
 const SIN = 0.574;
 export const ROOM = { w: 300, d: 230, wall: 62, view: "46 0 392 272" };

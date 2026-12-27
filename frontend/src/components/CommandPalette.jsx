@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hackathonWins, links, nav, profile, projectFilters, projects, research } from "../data/content";
 import { caseStudies } from "../data/caseStudies";
 import { copyText } from "../hooks/hooks";
-import { scrollBehavior } from "../motion/motion";
+import { goTo as scrollTo } from "../motion/motion";
+import { DEMOS, pathOf } from "../places";
 import { Icon } from "./Icon";
-import { plain } from "./Shared";
+import { capital, plain } from "./Shared";
 
-const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 const open = (href) => window.open(href, "_blank", "noopener");
 
 // Ranking: whole-query substring hits in the label beat hits in group/hint text;
@@ -28,7 +28,7 @@ function subsequence(text, q) {
   return true;
 }
 
-export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, toast }) {
+export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, onDemo, toast }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const inputRef = useRef(null);
@@ -37,7 +37,8 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggl
 
   const items = useMemo(
     () => [
-      ...nav.map((n) => ({ group: "Go to", icon: "hash", label: n.label, run: () => scrollTo(n.id) })),
+      ...nav.map((n) => ({ group: "Go to", icon: "hash", label: n.label, hint: pathOf(n.id), run: () => scrollTo(n.id) })),
+      ...DEMOS.map((d) => ({ group: "Run", icon: "play", label: capital(d.what), hint: d.cmd, keywords: `demo ${d.id}`, run: () => onDemo(d.id) })),
       ...caseStudies.map((c) => ({
         group: "Case studies",
         icon: "layers",
@@ -95,7 +96,7 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggl
       },
       { group: "Actions", icon: "arrowUp", label: "Back to top", run: () => scrollTo("top") },
     ],
-    [onToggleTheme, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, motion, toast],
+    [onToggleTheme, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, onDemo, motion, toast],
   );
 
   const results = useMemo(() => {

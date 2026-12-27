@@ -164,12 +164,12 @@ export const hackathonWins = [
   },
 ];
 
-// Systems that are designed but not built. The status line must stay honest: change it when code lands.
+// Systems that aren't finished. The status line must stay honest: change it when code lands.
 export const drawingBoard = [
   {
     title: "proofgate",
     visibility: "private",
-    status: "Design and research plan. No code yet.",
+    status: "First version works on a made-up exchange: seven rules proved, three checked on short runs. The merge queue is still a design.",
     blurb:
       "Verifiable merge requests: business rules written once in Lean 4, and a merge queue that asks each change for evidence it keeps them, by proof, bounded check or property test.",
     stack: ["Lean 4", "Merge queues", "Contracts"],

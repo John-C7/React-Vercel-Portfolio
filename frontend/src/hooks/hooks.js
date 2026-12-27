@@ -1,34 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { morph } from "../motion/morph";
 import { motionOn } from "../motion/motion";
-
-/** Tracks which section is currently under the header, for nav highlighting. */
-export function useActiveSection(ids) {
-  const [active, setActive] = useState("");
-  useEffect(() => {
-    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    if (!els.length || !("IntersectionObserver" in window)) return;
-    const visible = new Map();
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => visible.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
-        let best = "";
-        let bestRatio = 0;
-        for (const id of ids) {
-          const r = visible.get(id) || 0;
-          if (r > bestRatio) {
-            best = id;
-            bestRatio = r;
-          }
-        }
-        setActive(best);
-      },
-      { rootMargin: "-30% 0px -55% 0px", threshold: [0, 0.01, 0.25, 0.5, 1] }
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [ids]);
-  return active;
-}
 
 /** Follows a media query. */
 export function useMedia(query) {
@@ -43,18 +15,6 @@ export function useMedia(query) {
   return matches;
 }
 
-/** False until the element in `ref` is about to scroll into view, then true for good. */
-export function useNear(ref) {
-  const [near, setNear] = useState(() => !("IntersectionObserver" in window));
-  useEffect(() => {
-    if (near) return;
-    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "75% 0px" });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [ref, near]);
-  return near;
-}
-
 const CASE_HASH = /^#\/case\/([\w-]+)$/;
 
 /**
@@ -67,12 +27,18 @@ export function useCaseRoute(isKnown) {
     return id && isKnown(id) ? id : null;
   }, [isKnown]);
   const [id, setId] = useState(read);
+  const now = useRef(id);
+  const show = useCallback((next) => {
+    if (next === now.current) return;
+    morph(now.current, next, () => setId(next));
+    now.current = next;
+  }, []);
   const leaving = useRef(false); // Back has been asked for and hasn't happened yet
 
   useEffect(() => {
     const sync = () => {
       leaving.current = false;
-      setId(read());
+      show(read());
     };
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
@@ -86,7 +52,7 @@ export function useCaseRoute(isKnown) {
     // Moving between case studies replaces the entry, so one Back always leaves the drawer.
     if (CASE_HASH.test(window.location.hash)) window.history.replaceState(window.history.state, "", `#/case/${next}`);
     else window.history.pushState({ caseStudy: true }, "", `#/case/${next}`);
-    setId(next);
+    show(next);
   }, []);
 
   const close = useCallback(() => {
@@ -96,7 +62,7 @@ export function useCaseRoute(isKnown) {
       window.history.back();
     } else {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      setId(null);
+      show(null);
     }
   }, []);
 
@@ -105,8 +71,8 @@ export function useCaseRoute(isKnown) {
 
 function showTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  // The browser's own bar takes the colour of the header. index.html does the same before the first paint.
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = theme === "dark" ? "#121212" : "#ffffff"));
+  // The browser's own bar takes the colour of the page. index.html does the same before the first paint.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = theme === "dark" ? "#0b0d12" : "#f6f7fb"));
 }
 
 /** The theme is on <html> before the page is drawn (see index.html). It follows the system until a visitor picks one. */

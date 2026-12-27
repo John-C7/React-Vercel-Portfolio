@@ -1,7 +1,7 @@
 import { render } from "preact";
 import "./styles/base.css";
 import "./styles/page.css";
-import "./styles/flagship.css";
+import "./styles/window.css";
 import "./styles/overlays.css";
 import App from "./App";
 

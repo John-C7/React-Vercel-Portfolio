@@ -43,3 +43,19 @@ export function count(col, pair) {
   const locked = !word || isProtected(word); // with no word there is nothing to correct
   return { word, confidence, bonus: KNOWN.has(word), flagged, locked, llm: flagged && !locked };
 }
+
+const list = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+/** Says which words are in doubt, and which of those the LLM may touch. */
+export function verdict(results) {
+  const doubts = results.map((r, i) => ({ ...r, name: r.word || `word ${i + 1}` })).filter((r) => r.flagged);
+  if (!doubts.length) return "Nothing is in doubt, so nothing goes to the LLM.";
+  const may = doubts.filter((r) => r.llm).map((r) => r.name);
+  const locked = doubts.filter((r) => r.word && !r.llm).map((r) => r.name);
+  return [
+    `In doubt: ${list(doubts.map((r) => r.name))}.`,
+    may.length ? `The LLM may fix ${list(may)}.` : "",
+    locked.length ? `It never gets ${list(locked)}, because numbers and names are off limits.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
