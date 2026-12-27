@@ -18,4 +18,6 @@ test("structured data can't break out of its script tag, and the no-JS page has 
 test("the name and first sentence are in the page before any script runs", () => {
   assert.match(shell(), /<h1><span>John<\/span><span> Charles<\/span><span> JT<\/span><\/h1>/);
   assert.match(shell(), /Associate Engineer at IG Group/);
+  // Without these the copy would move up when the script adds them.
+  assert.match(shell(), /See the projects .*Get in touch.*GitHub.*LinkedIn/);
 });

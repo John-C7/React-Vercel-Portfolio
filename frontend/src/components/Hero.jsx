@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { caseById } from "../data/caseStudies";
 import { featured, links, profile, proof } from "../data/content";
 import { Machine } from "../machine/Machine";
@@ -62,7 +62,7 @@ export function Trio({ motion, arrive = false }) {
   );
 }
 
-export function Hero({ motion, onOpenCase }) {
+export const Hero = memo(function Hero({ motion, onOpenCase }) {
   return (
     <>
       <section className="hero f-yellow" id="top" aria-label="Introduction">
@@ -123,4 +123,4 @@ export function Hero({ motion, onOpenCase }) {
       </section>
     </>
   );
-}
+});

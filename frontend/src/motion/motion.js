@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 const QUERY = "(prefers-reduced-motion: reduce)";
 const saved = () => {
@@ -20,7 +20,7 @@ export const scrollBehavior = () => (motionOn() ? "smooth" : "auto");
 /** The Motion switch: it follows the system setting until the visitor picks for themselves. */
 export function useMotion() {
   const [on, setOn] = useState(wanted);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("motion", on);
   }, [on]);
   useEffect(() => {

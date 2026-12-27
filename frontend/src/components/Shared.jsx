@@ -8,6 +8,8 @@ export const plain = (text) =>
     .replace(/ (?:—|·) /g, ", ")
     .trim();
 
+export const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
 export function VisibilityBadge({ visibility }) {
   const isPrivate = visibility === "private";
   return (

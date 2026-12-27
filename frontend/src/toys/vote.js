@@ -39,6 +39,7 @@ export function count(col, pair) {
   const [word, best] = [...score.entries()].reduce((a, b) => (b[1] > a[1] ? b : a));
   const backing = Math.max(...pair.map((r, k) => (textOf(col, k, r) === word ? SURE[r][k] : 0)));
   const confidence = (best / total) * backing;
-  const flagged = word !== "" && confidence < DOUBT;
-  return { word, confidence, bonus: KNOWN.has(word), flagged, locked: isProtected(word), llm: flagged && !isProtected(word) };
+  const flagged = confidence < DOUBT;
+  const locked = !word || isProtected(word); // with no word there is nothing to correct
+  return { word, confidence, bonus: KNOWN.has(word), flagged, locked, llm: flagged && !locked };
 }

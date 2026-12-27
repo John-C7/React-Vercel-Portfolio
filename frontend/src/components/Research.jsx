@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { links, profile, research } from "../data/content";
 import { Icon } from "./Icon";
 import { LinkButtons, plain } from "./Shared";
 
-export function Research() {
+export const Research = memo(function Research() {
   return (
     <section className="band" id="research" aria-labelledby="research-title">
       <div className="wrap">
@@ -45,4 +46,4 @@ export function Research() {
       </div>
     </section>
   );
-}
+});

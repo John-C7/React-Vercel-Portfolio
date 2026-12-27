@@ -5,7 +5,7 @@ import { Machine } from "../machine/Machine";
 import { fieldOf } from "./Flagship";
 import { SHUT } from "./Hero";
 import { Icon } from "./Icon";
-import { LinkButtons, VisibilityBadge } from "./Shared";
+import { LinkButtons, VisibilityBadge, capital } from "./Shared";
 
 /**
  * One case study in a side drawer. A native modal <dialog> supplies the focus trap, the inert page
@@ -48,6 +48,8 @@ export function CaseStudy({ study, onClose, onOpen }) {
         e.preventDefault();
         onClose();
       }}
+      // The browser may close it without asking, as it does for Escape on a page nobody has touched yet.
+      onClose={onClose}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="case-sheet">
@@ -104,7 +106,7 @@ export function CaseStudy({ study, onClose, onOpen }) {
                   <dt>{m.label}</dt>
                   <dd>
                     <b>{m.value}</b>
-                    <span>Measured on {m.on}</span>
+                    <span>{capital(m.on)}</span>
                     <span>Source: {m.source}</span>
                   </dd>
                 </div>

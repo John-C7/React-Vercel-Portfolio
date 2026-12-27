@@ -1,9 +1,9 @@
-import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import { caseById } from "../data/caseStudies";
 import { motionOn } from "../motion/motion";
 import { run } from "../motion/ticker";
 import { LOOKS, SETS, paint } from "./parts";
-import { VIEW, YAW, along, build, ease, hull, lerp, pose } from "./project";
+import { APART, VIEW, YAW, along, build, ease, hull, lerp, pose, slide } from "./project";
 
 const TONES = [0, 1, 2, 3];
 const ROUNDS = 3;
@@ -16,6 +16,8 @@ const matrix = (m) => `matrix(${m.map((n) => +n.toFixed(4)).join(" ")})`;
 /* What changes from frame to frame, in the order the elements stand in the drawing. The JSX below
    takes its first values from the same list, so the two can't drift apart. */
 function solidValues(s, open, lean, out) {
+  const outline = !s.set && { d: shape(hull([...s.top, ...s.bands.flatMap((b) => b.pts)])) };
+  if (outline && !lean) out.push(outline); // where the pointer finds it
   for (const t of TONES) out.push({ d: shape(s.bands.find((b) => b.tone === t)?.pts) });
   if (s.hoops.length) for (const h of s.hoops) out.push({ d: line(h) });
   if (s.shape === "box" && !s.set) out.push({ transform: matrix(s.frontPlane) }, { transform: matrix(s.sidePlane) });
@@ -23,7 +25,7 @@ function solidValues(s, open, lean, out) {
   if (!s.set && !(lean && s.row > 1)) out.push({ transform: matrix(s.topPlane) });
   if (!s.set && s.row) out.push({ d: shape(s.top), opacity: (0.7 * (1 - open)).toFixed(2) });
   for (const p of s.on) solidValues(p, 1, lean, out);
-  if (!s.set) out.push({ d: shape(hull([...s.top, ...s.bands.flatMap((b) => b.pts)])) });
+  if (outline) out.push(outline);
 }
 function values(p, lean) {
   const out = [{ d: shape(p.shadow) }];
@@ -34,6 +36,17 @@ function values(p, lean) {
   }
   return out;
 }
+/* The same for a held machine: a move for the ground and for each layer, a shade on each lid, and the edges. */
+function heldValues(p, base, lean) {
+  const move = (y) => ({ transform: `translate(0 ${y})` });
+  const layers = [...p.layers].reverse();
+  const out = [move(p.ground), ...layers.map((l) => move(l.dy))];
+  for (const l of layers) if (l.row) for (const _ of base.layers[l.row].solids) out.push({ opacity: (0.7 * (1 - l.open)).toFixed(2) });
+  if (!lean) for (const e of drawnEdges(p)) edgeValues(e, p.explode, out);
+  return out;
+}
+const heldParts = (svg) => [".ground", ".layer", ".lid", ".edge > path, .edge > ellipse"].flatMap((q) => [...svg.querySelectorAll(q)]);
+
 function edgeValues(e, explode, out) {
   const end = e.pts[e.pts.length - 1];
   out.push(
@@ -71,16 +84,21 @@ const Art = ({ items, set }) =>
 
 /**
  * One system as a machine. The drawing is put on the page once; after that a frame only updates
- * attributes, from the shared loop, so scrolling never re-renders anything.
+ * attributes, from the shared loop, so scrolling never re-renders anything. On a touch screen it is
+ * held at one angle and size, so a frame is one move for each layer.
  *
  *  onPose(pose)                   called after each drawn frame
  *  api.current.to(explode, turn)  ease towards a pose (turn: extra degrees)
- *  api.current.play()             send three rounds of packets along the edges
+ *  api.current.play()             send three rounds of packets along the edges, once it is apart
  */
 export function Machine({ id, api, open = 0, crop, lean = false, near, active, onHover, onPick, onPose, className = "" }) {
   const looks = LOOKS[id];
   const model = useMemo(() => build(caseById[id].diagram, looks), [id, looks]);
-  const start = useMemo(() => pose(model, open), []); // eslint-disable-line -- later poses are drawn by hand
+  const held = useMemo(() => window.matchMedia("(pointer: coarse)").matches, []);
+  const start = useMemo(() => {
+    const at = held ? (lean ? 0 : 1) : open;
+    return pose(model, at, undefined, held ? at : undefined);
+  }, []); // eslint-disable-line -- later poses are drawn by hand
   const svg = useRef(null);
   const report = useRef(onPose);
   report.current = onPose;
@@ -92,11 +110,11 @@ export function Machine({ id, api, open = 0, crop, lean = false, near, active, o
     let shown = [];
     const draw = () => {
       if (!svg.current) return null;
-      els ||= [...svg.current.querySelectorAll("[data-live]")];
+      els ||= held ? heldParts(svg.current) : [...svg.current.querySelectorAll("[data-live]")];
       packets ||= [...svg.current.querySelectorAll(".packet")];
       const s = now.current;
-      const p = pose(model, s.e, lerp(YAW.shut, YAW.open, ease(s.e)) + s.turn);
-      values(p, lean).forEach((attrs, i) => {
+      const p = held ? slide(model, start, s.e) : pose(model, s.e, lerp(YAW.shut, YAW.open, ease(s.e)) + s.turn);
+      (held ? heldValues(p, start, lean) : values(p, lean)).forEach((attrs, i) => {
         const was = shown[i] || {};
         for (const k in attrs) if (was[k] !== attrs[k]) els[i]?.setAttribute(k, attrs[k]);
         shown[i] = attrs;
@@ -130,26 +148,63 @@ export function Machine({ id, api, open = 0, crop, lean = false, near, active, o
       if (still) Object.assign(s, { e: s.toE, turn: s.toTurn });
       const p = draw();
       if (!p) return false;
-      if (s.playing && !movePackets(p, time - s.playing)) s.playing = 0;
+      // Packets wait until the machine is apart, and stop as soon as it starts to close.
+      if (s.playing && s.toE < APART) s.playing = movePackets(p, Infinity) || 0;
+      if (s.playing < 0 && s.e >= APART) s.playing = time;
+      if (s.playing > 0 && !movePackets(p, time - s.playing)) s.playing = 0;
       return !still || Boolean(s.playing);
     };
     return {
+      draw,
       to(e, turn = 0) {
         const s = now.current;
+        if (held) turn = 0;
         if (s.toE === e && s.toTurn === turn) return;
         Object.assign(s, { toE: e, toTurn: turn });
         run(step);
       },
       play() {
-        if (!motionOn() || lean) return;
-        now.current.playing = performance.now();
+        if (!motionOn() || lean || now.current.toE < APART) return;
+        now.current.playing = -1;
         run(step);
       },
     };
-  }, [model, lean]);
+  }, [model, lean, held, start]);
   useImperativeHandle(api, () => handle, [handle]);
   useEffect(() => () => void (now.current.playing = 0), []);
+  useLayoutEffect(() => {
+    if (held || onPose) handle.draw(); // names beside the machine take their places from its first pose
+  }, []);
 
+  const drawing = useMemo(() => drawn(start, looks, lean), [start, looks, lean]);
+  return (
+    <svg ref={svg} className={`machine ${className}`} viewBox={crop || `0 0 ${VIEW.w} ${VIEW.h}`} aria-hidden="true" focusable="false">
+      {drawing.ground}
+      {drawing.layers.map((layer, i) => (
+        <g key={layer.row} className="layer" style={{ "--i": i }}>
+          {layer.under}
+          {layer.parts.map(({ id: part, hit, body }) => (
+            <g
+              key={part}
+              className={`part${active === part ? " on" : near?.has(part) ? " near" : ""}${looks[part].set === "ink" ? " dark" : ""}`}
+              data-part={part}
+              onPointerEnter={onHover && ((e) => e.pointerType === "mouse" && onHover(part))}
+              onPointerLeave={onHover && ((e) => e.pointerType === "mouse" && onHover(null))}
+              onClick={onPick && (() => onPick(part))}
+            >
+              {hit}
+              {body}
+            </g>
+          ))}
+          {layer.over}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** The drawing itself, made once. Picking a part only changes a class round it. */
+function drawn(start, looks, lean) {
   const live = values(start, lean);
   let n = 0;
   const next = () => ({ "data-live": "", ...live[n++] });
@@ -173,7 +228,7 @@ export function Machine({ id, api, open = 0, crop, lean = false, near, active, o
         )}
         <path {...next()} fill={c.top} />
         {look && !(lean && s.row > 1) && <g {...next()}>{look.top && <Art items={look.top(w, d)} set={set} />}</g>}
-        {look && s.row > 0 && <path {...next()} fill={c[3]} />}
+        {look && s.row > 0 && <path className="lid" {...next()} fill={c[3]} />}
       </>
     );
   };
@@ -188,39 +243,36 @@ export function Machine({ id, api, open = 0, crop, lean = false, near, active, o
     </g>
   );
 
-  return (
-    <svg ref={svg} className={`machine ${className}`} viewBox={crop || `0 0 ${VIEW.w} ${VIEW.h}`} aria-hidden="true" focusable="false">
-      <path className="ground" {...next()} />
-      {[...start.layers].reverse().map((layer, i) => (
-        <g key={layer.row} className="layer" style={{ "--i": i }}>
-          {!lean && start.edges.filter((e) => e.row === layer.row && !e.flat).map(edge)}
-          {layer.solids.map((s) => (
-            <g
-              key={s.id}
-              className={`part${active === s.id ? " on" : near?.has(s.id) ? " near" : ""}${looks[s.id].set === "ink" ? " dark" : ""}`}
-              data-part={s.id}
-              onPointerEnter={onHover && ((e) => e.pointerType === "mouse" && onHover(s.id))}
-              onPointerLeave={onHover && ((e) => e.pointerType === "mouse" && onHover(null))}
-              onClick={onPick && (() => onPick(s.id))}
-            >
-              {solid(s, looks[s.id].set, looks[s.id])}
-              {s.on.map((p) => (
-                <g key={p.id}>{solid(p, p.set)}</g>
-              ))}
-              <path className="outline" {...next()} />
-            </g>
+  // next() hands out values in the order the elements stand in the page, so these are made in that order.
+  const ground = <path className="ground" {...next()} />;
+  const layers = [...start.layers].reverse().map((layer) => ({
+    row: layer.row,
+    under: !lean && start.edges.filter((e) => e.row === layer.row && !e.flat).map(edge),
+    parts: layer.solids.map((s) => ({
+      id: s.id,
+      hit: !lean && <path className="hit" {...next()} />,
+      body: (
+        <g className="body">
+          {solid(s, looks[s.id].set, looks[s.id])}
+          {s.on.map((p) => (
+            <g key={p.id}>{solid(p, p.set)}</g>
           ))}
-          {!lean && start.edges.filter((e) => e.row === layer.row && e.flat).map(edge)}
+          <path className="outline" {...next()} />
         </g>
-      ))}
-    </svg>
-  );
+      ),
+    })),
+    over: !lean && start.edges.filter((e) => e.row === layer.row && e.flat).map(edge),
+  }));
+  return { ground, layers };
 }
 
-/** Packets stand in the drawing layer by layer from the bottom, while edges are listed from the top. */
-function packetOrder(p) {
-  const drawn = [...p.layers]
+/** Edges in the order they are drawn: layer by layer from the bottom, while the data lists them from the top. */
+function drawnEdges(p) {
+  return [...p.layers]
     .reverse()
     .flatMap((l) => [...p.edges.filter((e) => e.row === l.row && !e.flat), ...p.edges.filter((e) => e.row === l.row && e.flat)]);
+}
+function packetOrder(p) {
+  const drawn = drawnEdges(p);
   return p.edges.map((e) => drawn.indexOf(e));
 }

@@ -2,7 +2,7 @@
 // angle and stage of coming apart that the page uses.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SIZE, VIEW, along, build, gapOpen, pose } from "../../src/machine/project.js";
+import { SIZE, VIEW, along, build, gapOpen, pose, slide } from "../../src/machine/project.js";
 import { LOOKS, NAMED, SETS, paint } from "../../src/machine/parts.js";
 import { caseStudies } from "../../src/data/caseStudies.js";
 
@@ -86,4 +86,27 @@ test("a packet runs from one end of an edge to the other", () => {
   assert.deepEqual(along(pts, 0), [0, 0]);
   assert.deepEqual(along(pts, 0.25), [0, 10]);
   assert.deepEqual(along(pts, 1), [30, 10]);
+});
+
+test("a held machine only slides: moving its layers gives the same drawing as working it out again", () => {
+  const span = (pts) => [0, 1].flatMap((k) => [Math.min(...pts.map((p) => p[k])), Math.max(...pts.map((p) => p[k]))]);
+  const near = (a, b, why) => a.forEach((n, i) => assert.ok(Math.abs(n - b[i]) < 0.05, `${why}: ${a} is not ${b}`));
+  for (const [c, m] of machines)
+    for (const held of [0, 1]) {
+      const base = pose(m, held, 33, held);
+      for (const e of EXPLODE) {
+        const full = pose(m, e, 33, held);
+        const moved = slide(m, base, e);
+        full.layers.forEach((l, row) => {
+          const { dy, anchor } = moved.layers[row];
+          l.solids.forEach((s, i) => s.top.forEach((p, k) => near([base.layers[row].solids[i].top[k][0], base.layers[row].solids[i].top[k][1] + dy], p, `${c.id} ${e}`)));
+          near(anchor.right, l.anchor.right, `${c.id} name ${e}`);
+        });
+        near(span(base.shadow).map((n, i) => (i < 2 ? n : n + moved.ground)), span(full.shadow), `${c.id} shadow ${e}`);
+        // Edges are drawn inside the layer they start from, so they move with it.
+        full.edges.forEach((line, i) => line.pts.forEach((p, k) => near([moved.edges[i].pts[k][0], moved.edges[i].pts[k][1] + moved.layers[line.row].dy], p, `${c.id} line ${e}`)));
+        // The small ones are held shut, and never open further than this.
+        if (held || e <= 0.3) for (const l of full.layers) for (const s of l.solids) for (const [x, y] of points(s)) assert.ok(x >= 0 && x <= VIEW.w && y >= 0 && y <= VIEW.h);
+      }
+    }
 });

@@ -1,33 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import { featured } from "./data/content";
 import { caseById } from "./data/caseStudies";
-import { useActiveSection, useCaseRoute, useTheme, useToast } from "./hooks/hooks";
+import { useCaseRoute, useTheme, useToast } from "./hooks/hooks";
 import { useTerminalSession } from "./hooks/terminal";
 import { useMotion } from "./motion/motion";
+import { useKeepPlace } from "./motion/place";
 import { CaseStudy } from "./components/CaseStudy";
 import { CommandPalette } from "./components/CommandPalette";
 import { Contact, Footer } from "./components/Contact";
 import { Flagship } from "./components/Flagship";
-import { Header, SECTIONS } from "./components/Header";
+import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { More } from "./components/More";
 import { Record, Skills } from "./components/Record";
 import { Research } from "./components/Research";
 import { TerminalDock } from "./components/Terminal";
 
-const SECTION_IDS = SECTIONS.map((n) => n.id);
 const isCase = (id) => Boolean(caseById[id]);
 
 export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [motion, toggleMotion] = useMotion();
+  useKeepPlace(motion);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [caseId, openCase, closeCase] = useCaseRoute(isCase);
   const session = useTerminalSession({ onTheme: toggleTheme, onOpenCase: openCase, onFilter: setFilter });
   const [toastMsg, toast] = useToast();
-  const active = useActiveSection(SECTION_IDS);
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -62,7 +62,6 @@ export default function App() {
         Skip to content
       </a>
       <Header
-        active={active}
         theme={theme}
         onToggleTheme={flipTheme}
         motion={motion}

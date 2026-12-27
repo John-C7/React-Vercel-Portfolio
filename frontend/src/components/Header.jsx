@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { links, profile } from "../data/content";
+import { useActiveSection } from "../hooks/hooks";
 import { Icon } from "./Icon";
 
 export const SECTIONS = [
@@ -9,8 +10,10 @@ export const SECTIONS = [
   { id: "skills", label: "Skills" },
   { id: "contact", label: "Contact" },
 ];
+const IDS = SECTIONS.map((n) => n.id);
 
-export function Header({ active, theme, onToggleTheme, motion, onToggleMotion, onOpenPalette, dockOpen, onToggleDock }) {
+export function Header({ theme, onToggleTheme, motion, onToggleMotion, onOpenPalette, dockOpen, onToggleDock }) {
+  const active = useActiveSection(IDS);
   const [open, setOpen] = useState(false);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const themeName = `Switch to ${theme === "dark" ? "light" : "dark"} theme`;

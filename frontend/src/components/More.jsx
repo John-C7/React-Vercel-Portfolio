@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { drawingBoard, hackathonWins, links, projectFilters, projects } from "../data/content";
 import { HandCover, MemoryCover } from "./Covers";
 import { Icon } from "./Icon";
@@ -26,7 +26,7 @@ function useGlide(ref, key, on) {
   }, [key]);
 }
 
-export function More({ filter, onFilter, motion }) {
+export const More = memo(function More({ filter, onFilter, motion }) {
   const list = useRef(null);
   const shown = projects.filter((p) => filter === "all" || p.tags.includes(filter));
   useGlide(list, filter, motion);
@@ -119,4 +119,4 @@ export function More({ filter, onFilter, motion }) {
       </div>
     </section>
   );
-}
+});

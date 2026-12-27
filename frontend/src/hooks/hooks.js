@@ -43,15 +43,16 @@ export function useMedia(query) {
   return matches;
 }
 
-/** False at first, then true once the browser has had time to show the top of the page. */
-export function useIdle() {
-  const [idle, setIdle] = useState(false);
+/** False until the element in `ref` is about to scroll into view, then true for good. */
+export function useNear(ref) {
+  const [near, setNear] = useState(() => !("IntersectionObserver" in window));
   useEffect(() => {
-    const go = () => setIdle(true);
-    const id = window.requestIdleCallback ? requestIdleCallback(go, { timeout: 1200 }) : setTimeout(go, 200);
-    return () => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
-  }, []);
-  return idle;
+    if (near) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "75% 0px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [ref, near]);
+  return near;
 }
 
 const CASE_HASH = /^#\/case\/([\w-]+)$/;
@@ -66,9 +67,13 @@ export function useCaseRoute(isKnown) {
     return id && isKnown(id) ? id : null;
   }, [isKnown]);
   const [id, setId] = useState(read);
+  const leaving = useRef(false); // Back has been asked for and hasn't happened yet
 
   useEffect(() => {
-    const sync = () => setId(read());
+    const sync = () => {
+      leaving.current = false;
+      setId(read());
+    };
     window.addEventListener("popstate", sync);
     window.addEventListener("hashchange", sync);
     return () => {
@@ -85,14 +90,23 @@ export function useCaseRoute(isKnown) {
   }, []);
 
   const close = useCallback(() => {
-    if (window.history.state?.caseStudy) window.history.back();
-    else {
+    if (leaving.current) return;
+    if (window.history.state?.caseStudy) {
+      leaving.current = true;
+      window.history.back();
+    } else {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setId(null);
     }
   }, []);
 
   return [id, open, close];
+}
+
+function showTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  // The browser's own bar takes the colour of the header. index.html does the same before the first paint.
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => (m.content = theme === "dark" ? "#121212" : "#ffffff"));
 }
 
 /** The theme is on <html> before the page is drawn (see index.html). It follows the system until a visitor picks one. */
@@ -105,7 +119,7 @@ export function useTheme() {
         if (localStorage.getItem("theme")) return;
       } catch {}
       const next = m.matches ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
+      showTheme(next);
       setTheme(next);
     };
     m.addEventListener("change", follow);
@@ -115,9 +129,7 @@ export function useTheme() {
   const toggle = useCallback((want) => {
     setTheme((t) => {
       const next = want === "dark" || want === "light" ? want : t === "dark" ? "light" : "dark";
-      const apply = () => {
-        document.documentElement.dataset.theme = next;
-      };
+      const apply = () => showTheme(next);
       // View Transitions give a smooth cross-fade where supported.
       if (document.startViewTransition && motionOn()) document.startViewTransition(apply);
       else apply();

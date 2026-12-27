@@ -45,6 +45,9 @@
         var theme = saved("theme");
         var motion = saved("motion");
         root.dataset.theme = theme === "light" || theme === "dark" ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.content = root.dataset.theme === "dark" ? "#121212" : "#ffffff";
+        });
         if (motion === "on" || (motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches)) root.classList.add("motion");
       })(document.documentElement);
     </script>

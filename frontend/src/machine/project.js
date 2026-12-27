@@ -7,6 +7,8 @@
 export const VIEW = { w: 420, h: 640 };
 export const SIZE = { w: 240, d: 160, stack: 190, spread: 292 };
 export const YAW = { shut: 40, open: 33 };
+/** From here on a machine counts as apart: its edges show, so packets have somewhere to run. */
+export const APART = 0.6;
 
 const PITCH = { sin: 0.5, cos: 0.866 };
 const CHAMFER = 5;
@@ -105,19 +107,29 @@ export function shade(facing) {
   return facing < -62 ? 0 : facing < -14 ? 1 : facing < 26 ? 2 : 3;
 }
 
-export function pose(machine, explode = 0, yaw = lerp(YAW.shut, YAW.open, ease(clamp(explode)))) {
+/** How far each layer is lifted above where it sits when shut. */
+function lifts(rows, e) {
+  const lift = Array(rows).fill(LIFT * ease(e));
+  for (let r = rows - 2; r >= 0; r--) lift[r] = lift[r + 1] + (SIZE.spread / (rows - 1)) * gapOpen(rows, r, e);
+  return lift;
+}
+
+/**
+ * `held` fixes the zoom, the shadow and the space between neighbours at one stage of coming apart.
+ * Each layer then keeps its shape and only its height changes, which is what slide() works from.
+ */
+export function pose(machine, explode = 0, yaw = lerp(YAW.shut, YAW.open, ease(clamp(explode))), held) {
   const e = clamp(explode);
+  const view = held ?? e;
   const a = (yaw * Math.PI) / 180;
   const cos = Math.cos(a);
   const sin = Math.sin(a);
-  const zoom = lerp(ZOOM.shut, ZOOM.open, ease(e));
+  const zoom = lerp(ZOOM.shut, ZOOM.open, ease(view));
   const { rows, layers, D, W } = machine;
   const gap = SIZE.spread / (rows - 1);
 
-  // Lift of each layer above where it sits when shut.
-  const lift = Array(rows).fill(LIFT * ease(e));
-  for (let r = rows - 2; r >= 0; r--) lift[r] = lift[r + 1] + gap * gapOpen(rows, r, e);
-  const apart = 1 + 0.09 * ease(e); // neighbours in a layer part a little too
+  const lift = lifts(rows, e);
+  const apart = held === undefined ? 1 + 0.09 * ease(e) : 1; // neighbours in a layer part a little too
 
   // Centre the whole thing on the view, whatever its height.
   const tall = SIZE.stack + lift[0];
@@ -223,24 +235,55 @@ export function pose(machine, explode = 0, yaw = lerp(YAW.shut, YAW.open, ease(c
     const q = boxes[edge.to];
     if (p.row === q.row) {
       const dir = q.x > p.x ? 1 : -1;
-      return { ...edge, row: p.row, flat: true, pts: [at(p.x + dir * p.w * 0.22, p.top, front), at(q.x - dir * q.w * 0.22, q.top, front)] };
+      return { ...edge, row: p.row, end: q.row, flat: true, pts: [at(p.x + dir * p.w * 0.22, p.top, front), at(q.x - dir * q.w * 0.22, q.top, front)] };
     }
     const over = (x, b) => x > b.x - b.w / 2 + 8 && x < b.x + b.w / 2 - 8;
     const [narrow, wide] = p.w <= q.w ? [p, q] : [q, p];
     // A line that passes a whole layer keeps clear of the posts at the end.
     const x = narrow.x - (q.row - p.row > 1 ? narrow.w * 0.26 : 0);
-    if (over(x, wide)) return { ...edge, row: p.row, pts: [at(x, p.bottom, front), at(x, q.top, front)] };
+    if (over(x, wide)) return { ...edge, row: p.row, end: q.row, pts: [at(x, p.bottom, front), at(x, q.top, front)] };
     const half = (p.bottom + q.top) / 2;
-    return { ...edge, row: p.row, pts: [at(p.x, p.bottom, front), at(p.x, half, front), at(q.x, half, front), at(q.x, q.top, front)] };
+    return { ...edge, row: p.row, end: q.row, pts: [at(p.x, p.bottom, front), at(p.x, half, front), at(q.x, half, front), at(q.x, q.top, front)] };
   });
 
   // One flat shadow, thrown away from the light. It shrinks as the base lifts.
-  const k = lerp(1, 0.88, ease(e));
-  const long = lerp(34, 22, ease(e));
+  const k = lerp(1, 0.88, ease(view));
+  const long = lerp(34, 22, ease(view));
   const under = layers[rows - 1].solids.flatMap(footprint).map(([x, z]) => [x * k, z * k]);
   const shadow = hull([...under, ...under.map(([x, z]) => [x + long, z - long * 0.55])].map(([x, z]) => at(x, 0, z)));
 
-  return { layers: posed, edges, shadow, explode: e };
+  return { layers: posed, edges, shadow, explode: e, view };
+}
+
+/**
+ * The cheap way to move a held pose: how far down each layer of `base` goes, and nothing else.
+ * Edges are given relative to the layer they are drawn with.
+ */
+export function slide(machine, base, explode) {
+  const e = clamp(explode);
+  const { rows } = machine;
+  const up = PITCH.cos * lerp(ZOOM.shut, ZOOM.open, ease(base.view));
+  const now = lifts(rows, e);
+  const was = lifts(rows, base.explode);
+  // The drawing stays centred, so the whole of it sinks by half of what it grows.
+  const ground = ((now[0] - was[0]) / 2) * up;
+  const dy = now.map((l, r) => round(ground - (l - was[r]) * up));
+  const down = ([x, y], by) => [x, round(y + by)];
+  return {
+    explode: e,
+    ground: round(ground),
+    layers: base.layers.map(({ row, anchor }) => ({
+      row,
+      dy: dy[row],
+      open: row ? gapOpen(rows, row - 1, e) : 1,
+      anchor: { left: down(anchor.left, dy[row]), right: down(anchor.right, dy[row]) },
+    })),
+    edges: base.edges.map((edge) => {
+      const far = dy[edge.end] - dy[edge.row];
+      const n = edge.pts.length - 1;
+      return { ...edge, pts: edge.pts.map((p, i) => down(p, i === 0 ? 0 : i === n ? far : far / 2)) };
+    }),
+  };
 }
 
 /** The outline round a set of points. */

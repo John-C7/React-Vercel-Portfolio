@@ -21,6 +21,7 @@ function useCounted(target, motion) {
   const key = Object.values(target).join();
   useEffect(() => {
     const from = last.current;
+    if (Object.keys(target).every((k) => from[k] === target[k])) return;
     let t = motion ? 0 : 1;
     return run((_, dt) => {
       t = Math.min(1, t + dt / 420);
@@ -95,21 +96,14 @@ export function HomeToy({ motion }) {
             )}
           </p>
           <div className="btns">
-            {done ? (
-              <button className="btn btn-small" onClick={() => setLog(start())}>
-                Lose them again
-              </button>
-            ) : (
-              <>
-                <button className="btn btn-small" onClick={() => setLog((l) => notThere(l, at))}>
-                  Not there
-                </button>
-                <button className="btn btn-line btn-small" onClick={() => setLog((l) => found(l, at))}>
-                  Found them
-                </button>
-              </>
-            )}
-            <button className="btn btn-line btn-small" disabled={!standing(log).length} onClick={() => setLog(undo)}>
+            {/* The same three buttons throughout, so the one just pressed keeps the keyboard's place. */}
+            <button className="btn btn-small" onClick={() => setLog((l) => (done ? start() : notThere(l, at)))}>
+              {done ? "Lose them again" : "Not there"}
+            </button>
+            <button className="btn btn-line btn-small" aria-disabled={Boolean(done)} onClick={() => setLog((l) => found(l, at))}>
+              Found them
+            </button>
+            <button className="btn btn-line btn-small" aria-disabled={!standing(log).length} onClick={() => setLog(undo)}>
               <Icon name="undo" /> Undo
             </button>
           </div>

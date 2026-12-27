@@ -50,7 +50,7 @@ export function send(state, request) {
         ["dry", "stop"],
       ],
       end: "stopped",
-      message: "The dry run found nothing to delete. Undo or start again to bring the 12 rows back.",
+      message: "The dry run found nothing to delete. Undo to bring the 12 rows back.",
       canUndo: true,
     };
   return {

@@ -41,7 +41,7 @@ caseStudies.js ─┬─► CaseStudy.jsx ─► Diagram.jsx          the flat d
 
 - **The machines** come from the same diagrams as the case studies. `machine/project.js` turns rows of nodes into slabs and flattens them to points, with no DOM. `machine/parts.js` holds each part's colour, shape and details. `Machine.jsx` draws it once and then only updates attributes. A new node needs an entry in `parts.js`, and a test says so.
 - **The working parts** are toy models. Their logic is in `src/toys`, apart from the page and tested there.
-- **Motion** has one switch, in the header. It starts off for visitors who ask for reduced motion. With it off, the machines stand apart and still and nothing is pinned. All frame work shares one loop, `motion/ticker.js`, which stops when nothing moves.
+- **Motion** has one switch, in the header. It starts off for visitors who ask for reduced motion. With it off, the machines stand apart and still and nothing is pinned. Switching it, or resizing the window, keeps the reader where they were (`motion/place.js`). All frame work shares one loop, `motion/ticker.js`, which stops when nothing moves.
 - **Type** is Archivo, served from `public/fonts` under its [open licence](frontend/public/fonts/OFL.txt). The page asks no other server for anything.
 
 - A case study has its own address, such as `/#/case/lastseen`, so it can be shared and the Back button closes it.

@@ -1,4 +1,4 @@
-// Build-time page setup: meta tags, structured data, robots.txt, sitemap the no-JavaScript page
+// Build-time page setup: meta tags, structured data, robots.txt, sitemap, the no-JavaScript page
 // and the words of the first screen.
 import { achievements, featured, links, profile, research } from "../src/data/content.js";
 import { caseStudies } from "../src/data/caseStudies.js";
@@ -62,12 +62,21 @@ export function noscript() {
 }
 
 /**
- * The top of the page as plain HTML, so the name and the first sentence are there before the script
- * runs. The script then takes these elements over: keep them in step with Header.jsx and Hero.jsx.
+ * The top of the page as plain HTML, so the name, the first sentence and the ways on from there stand
+ * in their places before the script runs. The icons are empty until then, at their full size. The script then takes these elements over: keep them in step with Header.jsx and Hero.jsx.
  */
 export function shell() {
   const words = profile.name.split(" ").map((w, i) => `<span>${i ? " " : ""}${esc(w)}</span>`);
-  return `<a class="skip-link" href="#main">Skip to content</a><header class="bar"><div class="wrap bar-in"><a href="#top" class="brand">${esc(profile.name)}</a></div></header><main id="main" tabindex="-1"><section class="hero f-yellow" id="top" aria-label="Introduction"><div class="wrap hero-in"><h1>${words.join("")}</h1><div class="hero-copy"><p class="lead">${esc(profile.summary)}</p></div></div></section></main>`;
+  const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"></svg>';
+  const button = (href, text, more = "", after = "") => `<a class="btn${more}" href="${esc(href)}">${text}${after}</a>`;
+  const btns = [
+    button("#work", "See the projects ", "", icon),
+    button("#contact", "Get in touch", " btn-line"),
+    profile.resumeUrl ? button(profile.resumeUrl, `${icon} Résumé`, " btn-line") : "",
+  ].join("");
+  const meta = [`${icon} ${esc(profile.location)}`, `<a href="${links.github}">${icon} GitHub</a>`, `<a href="${links.linkedin}">${icon} LinkedIn</a>`];
+  const copy = `<p class="lead">${esc(profile.summary)}</p><div class="btns">${btns}</div>${list(meta).replace("<ul>", '<ul class="meta">')}`;
+  return `<a class="skip-link" href="#main">Skip to content</a><header class="bar"><div class="wrap bar-in"><a href="#top" class="brand">${esc(profile.name)}</a></div></header><main id="main" tabindex="-1"><section class="hero f-yellow" id="top" aria-label="Introduction"><div class="wrap hero-in"><h1>${words.join("")}</h1><div class="hero-copy">${copy}</div></div></section></main>`;
 }
 
 export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${HOME}sitemap.xml\n`;

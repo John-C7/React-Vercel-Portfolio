@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { memo, useRef, useState } from "react";
 import { links, profile } from "../data/content";
-import { copyText, useIdle } from "../hooks/hooks";
+import { copyText, useNear } from "../hooks/hooks";
 import { Trio } from "./Hero";
 import { Icon } from "./Icon";
 
@@ -12,9 +12,10 @@ const SOCIALS = [
   ["codepen", "CodePen"],
 ];
 
-export function Contact({ motion, toast }) {
+export const Contact = memo(function Contact({ motion, toast }) {
   const [copied, setCopied] = useState(false);
-  const ready = useIdle();
+  const trio = useRef(null);
+  const near = useNear(trio);
   const copy = async () => {
     if (!(await copyText(profile.email))) return;
     setCopied(true);
@@ -46,11 +47,13 @@ export function Contact({ motion, toast }) {
             </li>
           ))}
         </ul>
-        <div className="contact-trio">{ready && <Trio key={motion ? "moving" : "still"} motion={motion} arrive />}</div>
+        <div className="contact-trio" ref={trio}>
+          {near && <Trio key={motion ? "moving" : "still"} motion={motion} arrive />}
+        </div>
       </div>
     </section>
   );
-}
+});
 
 export function Footer() {
   return (

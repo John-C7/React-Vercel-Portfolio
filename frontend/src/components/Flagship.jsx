@@ -1,12 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { caseById } from "../data/caseStudies";
-import { useIdle, useMedia } from "../hooks/hooks";
+import { useMedia, useNear } from "../hooks/hooks";
 import { LOOKS } from "../machine/parts";
 import { Machine } from "../machine/Machine";
-import { VIEW, build, clamp, pose } from "../machine/project";
+import { APART, VIEW, build, clamp, pose } from "../machine/project";
 import { useScrollFollow } from "../motion/scroll";
+import { BAR } from "../motion/spot";
 import { Icon } from "./Icon";
-import { LinkButtons, VisibilityBadge, plain } from "./Shared";
+import { LinkButtons, VisibilityBadge, capital, plain } from "./Shared";
 import { GateToy } from "./toys/GateToy";
 import { HomeToy } from "./toys/HomeToy";
 import { VoteToy } from "./toys/VoteToy";
@@ -19,23 +20,33 @@ const STAGING = {
 };
 export const fieldOf = (id) => STAGING[id].field;
 
-export const PIN = "(min-width: 1000px) and (min-height: 640px)";
-const BAR = 60; // the height of the sticky header
+// Both are repeated in flagship.css.
+const WIDE = "(min-width: 1000px)"; // names stand beside their layers
+const PIN = `${WIDE} and (min-height: 700px)`;
 
-export function Flagship({ f, motion, onOpenCase }) {
+/** Writes to the page only when something is new. */
+const mark = (el, key, value) => el.dataset[key] !== value && (el.dataset[key] = value);
+
+export const Flagship = memo(function Flagship({ f, motion, onOpenCase }) {
   const study = caseById[f.id];
   const { field, len, side = "right", Toy } = STAGING[f.id];
   const { diagram } = study;
-  const wide = useMedia(PIN);
-  const pinned = wide && motion;
-  const ready = useIdle();
+  const wide = useMedia(WIDE);
+  const tall = useMedia(PIN);
+  const pinned = tall && motion;
+  // A wide but short window has no room to pin, so there the machine stands apart from the start.
+  const follows = motion && (pinned || !wide);
 
   const section = useRef(null);
+  const title = useRef(null);
   const track = useRef(null);
   const box = useRef(null);
   const list = useRef(null);
   const machine = useRef(null);
   const played = useRef(false);
+  const soon = useNear(box);
+  const [apart, setApart] = useState(false);
+  const canRun = apart || !follows;
   const [hover, setHover] = useState(null);
   const [picked, setPicked] = useState(null);
   const active = hover || picked;
@@ -50,6 +61,7 @@ export function Flagship({ f, motion, onOpenCase }) {
 
   const open = (e) => {
     machine.current?.to(e);
+    setApart(e >= APART);
     // The packets run once each time the machine has come apart.
     if (e >= 0.98 && !played.current) {
       played.current = true;
@@ -69,11 +81,14 @@ export function Flagship({ f, motion, onOpenCase }) {
       const e = clamp((p - 0.05) / 0.7);
       open(e);
       const s = section.current;
-      s.dataset.half = p > 0.46 ? "2" : "1";
-      s.style.setProperty("--wdth", (80 + 45 * e).toFixed(1));
-      [...list.current.children].forEach((li, row) => (li.dataset.shown = String(e > 0.2 + (row * 0.6) / (diagram.rows - 1))));
+      // Going back takes a little more scrolling than going on, so nothing flickers at the line between.
+      mark(s, "half", p > (s.dataset.half === "2" ? 0.43 : 0.46) ? "2" : "1");
+      title.current.style.setProperty("--wdth", (80 + 45 * e).toFixed(1));
+      [...list.current.children].forEach((li, row) =>
+        mark(li, "shown", String(e > 0.2 + (row * 0.6) / (diagram.rows - 1) - (li.dataset.shown === "true" ? 0.04 : 0))),
+      );
     },
-    motion && ready,
+    follows && soon,
   );
 
   // Names ride along with their layers.
@@ -95,7 +110,7 @@ export function Flagship({ f, motion, onOpenCase }) {
           <div className="wrap flag-in">
             <div className="flag-text">
               <p className="kicker">{plain(f.kicker)}</p>
-              <h3 id={`title-${f.id}`}>
+              <h3 id={`title-${f.id}`} ref={title}>
                 {f.title.split(" ").map((w, i) => (
                   <span key={w}>{i ? ` ${w}` : w}</span>
                 ))}
@@ -112,12 +127,12 @@ export function Flagship({ f, motion, onOpenCase }) {
             </div>
             <div className="stage">
               <div className="machine-box" ref={box}>
-                {ready && (
+                {soon && (
                   <Machine
-                    key={motion ? "moving" : "still"}
+                    key={follows ? "moving" : "still"}
                     id={f.id}
                     api={machine}
-                    open={motion ? 0 : 1}
+                    open={follows ? 0 : 1}
                     active={active}
                     near={near}
                     onHover={setHover}
@@ -159,9 +174,19 @@ export function Flagship({ f, motion, onOpenCase }) {
                 )}
               </p>
               {motion && (
-                <button className="btn btn-line btn-small" onClick={() => machine.current?.play()}>
-                  <Icon name="play" /> Run it
-                </button>
+                <>
+                  <button
+                    className="btn btn-line btn-small"
+                    aria-disabled={!canRun}
+                    aria-describedby={canRun ? undefined : `why-${f.id}`}
+                    onClick={() => canRun && machine.current?.play()}
+                  >
+                    <Icon name="play" /> Run it
+                  </button>
+                  <small id={`why-${f.id}`} className={canRun ? "why off" : "why"}>
+                    Scroll until the machine is apart, then run it.
+                  </small>
+                </>
               )}
             </div>
           </div>
@@ -177,7 +202,7 @@ export function Flagship({ f, motion, onOpenCase }) {
               <dd>
                 <b>{m.value}</b>
                 <span>
-                  Measured on {m.on}. <span className="source">Source: {m.source}</span>
+                  {capital(m.on)}. <span className="source">Source: {m.source}</span>
                 </span>
               </dd>
             </div>
@@ -193,4 +218,4 @@ export function Flagship({ f, motion, onOpenCase }) {
       </div>
     </article>
   );
-}
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as vote from "../../src/toys/vote.js";
 import * as locate from "../../src/toys/locate.js";
 import * as gate from "../../src/toys/gate.js";
+import { FURNITURE, ROOM } from "../../src/toys/room.js";
 
 test("vote: agreement wins, a real word beats a slip, and silence can win", () => {
   const both = vote.count(0, ["right", "right"]);
@@ -40,12 +41,35 @@ test("vote: tapping goes round three readings and touches one cell", () => {
   );
 });
 
+test("vote: an unsure silence is doubtful too, with nothing for the LLM to fix", () => {
+  const r = vote.count(0, ["nothing", "nothing"]);
+  assert.equal(Math.round(r.confidence * 100), 45);
+  assert.equal(r.flagged, true);
+  assert.equal(r.llm, false);
+});
+
 const total = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 test("locate: a miss lowers one place and raises every other", () => {
   const log = locate.notThere(locate.start(), "desk");
   const [a, b] = [locate.chances([]), locate.chances(log)];
   assert.ok(Math.abs(total(b) - 1) < 1e-9);
   for (const p of locate.PLACES) assert.ok(p.id === "desk" ? b.desk < a.desk && b.desk > 0 : b[p.id] > a[p.id], p.id);
+});
+
+test("locate: the numbers are Bayes' rule, to the last digit", () => {
+  // The desk starts at 0.32 and a look there finds the keys 8 times in 10.
+  const desk = locate.chances(locate.notThere(locate.start(), "desk")).desk;
+  assert.ok(Math.abs(desk - (0.32 * 0.2) / (0.32 * 0.2 + 0.68)) < 1e-12);
+  assert.equal(desk.toFixed(4), "0.0860");
+});
+
+test("locate: no two percentages cover each other, and all fit in the drawing", () => {
+  const [left, top, width, height] = ROOM.view.split(" ").map(Number);
+  const tags = FURNITURE.map((f) => ({ id: f.id, x: f.label[0], y: f.label[1] })); // each 44 by 24, round its middle
+  for (const a of tags) {
+    assert.ok(a.x - 23 >= left && a.x + 23 <= left + width && a.y - 13 >= top && a.y + 13 <= top + height, a.id);
+    for (const b of tags) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 50 || Math.abs(a.y - b.y) >= 30, `${a.id} and ${b.id}`);
+  }
 });
 
 test("locate: undo adds a line and brings the numbers back exactly", () => {
@@ -99,4 +123,11 @@ test("gate: a read passes without touching the ledger, and is logged", () => {
   assert.equal(s.rows, gate.ROWS);
   assert.equal(s.audit.length, 1);
   assert.equal(s.token, null);
+});
+
+test("gate: an empty ledger only offers what the page has a button for", () => {
+  const empty = gate.send(gate.confirm(gate.send(gate.start(), "delete")), "delete");
+  assert.equal(empty.end, "stopped");
+  assert.doesNotMatch(empty.message, /start again/);
+  assert.equal(gate.undo(empty).rows, gate.ROWS);
 });

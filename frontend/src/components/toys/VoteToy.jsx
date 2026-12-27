@@ -9,6 +9,8 @@ export function VoteToy() {
     .filter(Boolean)
     .join(" ");
 
+  const doubts = results.filter((r) => r.flagged).length;
+
   return (
     <div className="toy">
       <div className="toy-text">
@@ -48,14 +50,14 @@ export function VoteToy() {
                   </span>
                   <b>{r.word || "no word here"}</b>
                   <span className="pct">{pct}%</span>
-                  {r.flagged && <span className="tag">{r.llm ? "Doubtful. LLM may fix this" : "Doubtful. Off limits to the LLM"}</span>}
+                  {r.flagged && <span className="tag">{!r.word ? "Doubtful" : r.llm ? "Doubtful. LLM may fix this" : "Doubtful. Off limits to the LLM"}</span>}
                 </div>
               </li>
             );
           })}
         </ol>
-        <p className="vote-line" aria-live="polite">
-          <span>The line reads</span> <b>{said || "nothing at all"}</b>
+        <p className="vote-line" aria-live="polite" aria-atomic="true">
+          <span>The line reads</span> <b>{said || "nothing at all"}</b>. <span>{doubts ? `In doubt: ${doubts} of ${LINE.length}.` : "Nothing is in doubt."}</span>
         </p>
         <button className="btn btn-line btn-small" onClick={() => setState(start())}>
           Start again

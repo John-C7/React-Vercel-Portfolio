@@ -1,13 +1,18 @@
-import { achievements, certifications, education, experience, schooling, skills } from "../data/content";
+import { memo } from "react";
+import { achievements, certifications, education, experience, profile, schooling, skills } from "../data/content";
 import { plain } from "./Shared";
 
-export function Record() {
+// "Associate Engineer, handwriting OCR researcher, systems builder"
+const roles = profile.roles.map((r, i) => (i ? r.replace(/\b[A-Z](?=[a-z])/g, (c) => c.toLowerCase()) : r)).join(", ");
+
+export const Record = memo(function Record() {
   return (
     <section className="band" id="record" aria-labelledby="record-title">
       <div className="wrap">
         <div className="head" id="about">
           <h2 id="record-title">Record</h2>
           <div>
+            <p className="roles">{roles}</p>
             <p>
               My research is on handwriting recognition. It began as a final-year project, became two published papers, and is now a compact model I
               trained to run on a laptop CPU.
@@ -97,9 +102,9 @@ export function Record() {
       </div>
     </section>
   );
-}
+});
 
-export function Skills() {
+export const Skills = memo(function Skills() {
   return (
     <section className="band band-grey" id="skills" aria-labelledby="skills-title">
       <div className="wrap">
@@ -129,4 +134,4 @@ export function Skills() {
       </div>
     </section>
   );
-}
+});

@@ -65,17 +65,18 @@
 .f-green { --field: #3ecf8e; --bright: #3ecf8e; }
 .f-tomato { --field: #ff6b45; --bright: #ff6b45; }
 :is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #2b2822; background: var(--field); color: var(--on); }
-[data-theme="dark"] .f-yellow { --field: #2b2204; --panel: #3b3009; --inset: #4b3e12; }
+[data-theme="dark"] .f-yellow { --field: #171511; --panel: #25221b; --inset: #353126; }
 [data-theme="dark"] .f-violet { --field: #1d1740; --panel: #2a2258; --inset: #382e70; }
 [data-theme="dark"] .f-green { --field: #07281b; --panel: #0c3a28; --inset: #134a34; }
 [data-theme="dark"] .f-tomato { --field: #35130a; --panel: #4a1d11; --inset: #5d281a; }
 [data-theme="dark"] :is(.f-yellow, .f-violet, .f-green, .f-tomato) { --soft: #d6d1c4; --title: var(--bright); }
 
 *, *::before, *::after { box-sizing: border-box; }
-html {
-  -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--bar) + 12px);
-}
+/* The scrollbar has its place from the first paint, so the page keeps its width when the rest arrives. */
+html { overflow-y: scroll; -webkit-text-size-adjust: 100%; }
+/* Room for the header, on the places a link or the Tab key can go. As scroll-padding on the page it
+   would also count for the header's own buttons, and focusing one would scroll the page. */
+main [id], main :is(a, button, [tabindex]) { scroll-margin-top: calc(var(--bar) + 12px); }
 html.motion { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -133,13 +134,13 @@ kbd {
 .btn svg { flex: none; width: 19px; height: 19px; }
 .btn-line { background: transparent; color: var(--on); border-color: var(--on); }
 .btn-small { min-height: 44px; padding: 8px 15px; font-size: 16px; }
-.btn:disabled { opacity: 0.45; cursor: default; }
+.btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 @media (hover: hover) {
-  .btn:not(:disabled):hover { background: transparent; color: var(--on); border-color: var(--on); }
-  .btn-line:not(:disabled):hover { background: var(--on); color: var(--btn-on); }
+  .btn:not([aria-disabled="true"]):hover { background: transparent; color: var(--on); border-color: var(--on); }
+  .btn-line:not([aria-disabled="true"]):hover { background: var(--on); color: var(--btn-on); }
 }
 .motion .btn { transition: background-color 0.15s, color 0.15s, transform 0.15s var(--out); }
-.motion .btn:not(:disabled):active { transform: translateY(2px); }
+.motion .btn:not([aria-disabled="true"]):active { transform: translateY(2px); }
 
 .tool {
   display: grid;

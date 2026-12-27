@@ -10,6 +10,8 @@ export function GateToy({ motion }) {
   const [shown, setShown] = useState(0); // how many of the steps the packet has reached
   const { steps, end } = state;
   const settled = shown >= steps.length;
+  const canConfirm = settled && Boolean(state.token);
+  const canUndo = settled && state.canUndo;
 
   // The packet moves one stop at a time. With motion off it is simply where it ended up.
   useEffect(() => {
@@ -81,7 +83,7 @@ export function GateToy({ motion }) {
               {settled ? state.message || "Pick a request to begin." : "On its way."}
             </p>
             {settled && end === "answered" && (
-              <dl className="slip">
+              <dl className="answer">
                 <div>
                   <dt>Net worth</dt>
                   <dd>
@@ -99,16 +101,13 @@ export function GateToy({ motion }) {
               </dl>
             )}
             <div className="btns">
-              {settled && state.token && (
-                <button className="btn btn-small" onClick={say}>
-                  Confirm
-                </button>
-              )}
-              {settled && state.canUndo && (
-                <button className="btn btn-line btn-small" onClick={() => setState(undo)}>
-                  <Icon name="undo" /> Undo
-                </button>
-              )}
+              {/* Always here, so pressing one never takes the keyboard's place away. */}
+              <button className="btn btn-small" aria-disabled={!canConfirm} onClick={() => canConfirm && say()}>
+                Confirm
+              </button>
+              <button className="btn btn-line btn-small" aria-disabled={!canUndo} onClick={() => canUndo && setState(undo)}>
+                <Icon name="undo" /> Undo
+              </button>
             </div>
           </div>
           <div>
