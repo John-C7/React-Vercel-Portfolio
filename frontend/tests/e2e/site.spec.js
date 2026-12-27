@@ -468,10 +468,11 @@ test("the page stands still under the command menu, a case study and the phone m
   const look = () => page.evaluate(() => [window.scrollY, document.body.clientWidth, getComputedStyle(document.documentElement).overflowY]);
   const [y, width, free] = await look();
   expect(free).toBe("scroll");
+  // Pressed from the page: a pointer that finds the last case study still shrinking would scroll by itself to reach the button.
   const steps = [
     [() => page.locator(".crumb").click(), page.locator(".palette")],
     [() => opener(page, "lastseen").evaluate((el) => el.click()), drawer(page)],
-    ...(isMobile(info) ? [[() => page.getByRole("button", { name: "Open menu" }).click(), page.locator("#mobile-menu")]] : []),
+    ...(isMobile(info) ? [[() => page.getByRole("button", { name: "Open menu" }).evaluate((el) => el.click()), page.locator("#mobile-menu")]] : []),
   ];
   for (const [open, layer] of steps) {
     await open();
