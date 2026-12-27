@@ -80,7 +80,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 /* The scrollbar has its place from the first paint, so the page keeps its width when the rest arrives. */
-html { overflow-y: scroll; -webkit-text-size-adjust: 100%; }
+html { overflow-y: scroll; scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
 /* Room for the header, on the places a link or the Tab key can go. As scroll-padding on the page it
    would also count for the header's own buttons, and focusing one would scroll the page. */
 main [id], main :is(a, button, [tabindex]) { scroll-margin-top: calc(var(--bar) + 16px); }

@@ -477,11 +477,11 @@ test("the page stands still under the command menu, a case study and the phone m
     await open();
     await expect(layer).toBeVisible();
     await expect.poll(() => layer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-    expect(await look()).toEqual([y, width, "hidden"]);
+    expect(await look(), String(open)).toEqual([y, width, "hidden"]);
     await page.keyboard.press("Escape");
     await expect(layer).toBeHidden();
     await settled(page, ".bar");
-    expect(await look()).toEqual([y, width, "scroll"]);
+    expect(await look(), `after ${open}`).toEqual([y, width, "scroll"]);
   }
 });
 

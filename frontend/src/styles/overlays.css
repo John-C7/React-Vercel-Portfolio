@@ -1,7 +1,7 @@
 /* Everything that opens over the page: menu, case study, command menu, terminal panel, toast. */
 
-/* The page stands still under anything modal, and keeps the room its scrollbar takes. */
-html:has(dialog[open], .palette) { overflow: hidden; scrollbar-gutter: stable; }
+/* The page stands still under anything modal. base.css keeps the room its scrollbar takes. */
+html:has(dialog[open], .palette) { overflow: hidden; }
 
 /* ---- Phone menu ---- */
 .menu { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--pad) 24px; border: 0; background: var(--bg); color: var(--text); overscroll-behavior: contain; }

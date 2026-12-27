@@ -115,7 +115,7 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggl
     lastFocus.current = document.activeElement;
     setQ("");
     setSel(0);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     return () => {
       lastFocus.current?.focus?.({ preventScroll: true });
     };
@@ -124,7 +124,13 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggl
   useEffect(() => setSel(0), [q]);
 
   useEffect(() => {
-    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+    // Moves the list alone: scrollIntoView can take the page along on a phone.
+    const list = listRef.current;
+    const row = list?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+    if (!row) return;
+    const box = list.getBoundingClientRect();
+    if (row.top < box.top) list.scrollTop -= box.top - row.top + 6;
+    else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom + 6;
   }, [sel]);
 
   if (!isOpen) return null;
