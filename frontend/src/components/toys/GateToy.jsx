@@ -11,10 +11,15 @@ export function GateToy({ motion, run }) {
   const { steps, end } = state;
   const [shown, setShown] = useReveal(steps.length, motion, 380);
   const settled = shown >= steps.length;
+  // The ledger and the log change once the request has got through, and not before.
+  const book = useRef(state);
+  if (settled) book.current = state;
+  const { rows, audit } = book.current;
   const canConfirm = settled && Boolean(state.token);
   const canUndo = settled && state.canUndo;
 
   const ask = (request, from) => {
+    if (from) book.current = from;
     setState((s) => send(from || s, request));
     setShown(1);
   };
@@ -25,7 +30,6 @@ export function GateToy({ motion, run }) {
   };
   const play = () => ask("delete", start());
   useRun(win, run, play);
-  const gone = !state.rows && !(end === "written" && !settled);
 
   return (
     <Window ref={win} id="financial-tracker" title="The gate" onRun={play} note="A small model of the idea, not the product. There is no real ledger behind it, so amounts are left blank.">
@@ -73,16 +77,16 @@ export function GateToy({ motion, run }) {
         </div>
         <div>
           <p className="label">
-            Ledger: {state.rows} {state.rows === 1 ? "row" : "rows"}
+            Ledger: {rows} {rows === 1 ? "row" : "rows"}
           </p>
-          <div className={`rows${settled && end === "waiting" ? " would" : ""}${gone ? " none" : ""}`} aria-hidden="true">
+          <div className={`rows${settled && end === "waiting" ? " would" : ""}${rows ? "" : " none"}`} aria-hidden="true">
             {Array.from({ length: ROWS }, (_, i) => (
               <i key={i} style={{ "--i": i }} />
             ))}
           </div>
           <p className="label">Audit log</p>
           <ol className="lines">
-            {state.audit.length ? state.audit.slice(-3).map((a, i) => <li key={`${state.audit.length}-${i}`}>{a}</li>) : <li>Empty</li>}
+            {audit.length ? audit.slice(-3).map((a, i) => <li key={`${audit.length}-${i}`}>{a}</li>) : <li>Empty</li>}
           </ol>
         </div>
       </div>

@@ -110,6 +110,7 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 .flag :is(h3, .flag-title) { margin-top: 8px; font-size: clamp(27px, 2.9vw, 38px); line-height: 1.1; letter-spacing: -0.03em; }
 .tagline { margin-top: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; }
 .summary { margin-top: 12px; max-width: 65ch; color: var(--text-2); font-size: 15.5px; }
+.flag-run > .points { gap: 6px; margin-top: 20px; padding-inline: 16px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
 .figures { display: grid; }
 .figures > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); line-height: 1.45; }
 .figures dt { grid-area: 1 / 2; font-size: 14.5px; font-weight: 500; }
@@ -123,11 +124,11 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 @media (min-width: 1000px) {
   /* The text stands beside the middle of its window, in two pieces that touch. */
   .flag { grid-template: 1fr auto auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 0 clamp(40px, 4.6vw, 64px); }
-  .flag .win { grid-area: 1 / 2 / -1; align-self: center; }
+  .flag-run { grid-area: 1 / 2 / -1; align-self: center; }
   .flag-intro { grid-area: 2 / 1; }
   .flag-proof { grid-area: 3 / 1; margin-top: 24px; }
   .flag.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
-  .flip .win { grid-column: 1; }
+  .flip .flag-run { grid-column: 1; }
   .flip :is(.flag-intro, .flag-proof) { grid-column: 2; }
 }
 
@@ -178,7 +179,7 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 @keyframes appear { from { opacity: 0.3; } }
 .motion .preview dl { animation: appear 0.2s; }
 @media (min-width: 760px) {
-  .list li { grid-template-columns: 168px minmax(0, 1fr) 124px; align-items: start; }
+  .list li { grid-template-columns: 168px minmax(0, 1fr) 140px; align-items: start; }
   .list-links { margin-top: -9px; }
 }
 @media (min-width: 1100px) and (hover: hover) {

@@ -10,12 +10,22 @@ import { VoteToy } from "./toys/VoteToy";
 const TOYS = { "ocr-llm": VoteToy, lastseen: HomeToy, "financial-tracker": GateToy, proofgate: MergeToy };
 
 /** A project in two parts: what it is, and a window where its main idea runs. */
-function Row({ id, flip, motion, run, intro, proof }) {
+function Row({ id, flip, motion, run, intro, points, proof }) {
   const Toy = TOYS[id];
   return (
     <article className={`flag${flip ? " flip" : ""}`} id={`work-${id}`} aria-labelledby={`title-${id}`}>
       <div className="flag-intro">{intro}</div>
-      <Toy motion={motion} run={run} />
+      {/* Commands scroll here and not to the window, whose own place shifts while it settles. */}
+      <div className="flag-run" id={`run-${id}`}>
+        <Toy motion={motion} run={run} />
+        {points && (
+          <ul className="points">
+            {points.map((p) => (
+              <li key={p}>{plain(p)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="flag-proof">{proof}</div>
     </article>
   );
@@ -37,6 +47,7 @@ export const Flagship = memo(function Flagship({ f, flip, motion, run, onOpenCas
           <p className="summary">{f.summary}</p>
         </>
       }
+      points={f.points}
       proof={
         <>
           <dl className="figures">

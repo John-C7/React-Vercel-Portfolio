@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { links, profile } from "../data/content";
 import { useWhere } from "../motion/where";
 import { pathOf } from "../places";
@@ -105,7 +105,8 @@ export function Header({ theme, onToggleTheme, motion, onToggleMotion, onOpenPal
 /** The phone menu is a native modal dialog, which brings the focus trap, Escape and an inert page. */
 function Menu({ open, onClose, children }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // Before the next paint, so that the page can move again by the time a link in the menu scrolls it.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();

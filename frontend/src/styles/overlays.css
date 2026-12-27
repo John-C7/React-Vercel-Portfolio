@@ -1,5 +1,8 @@
 /* Everything that opens over the page: menu, case study, command menu, terminal panel, toast. */
 
+/* The page stands still under anything modal, and keeps the room its scrollbar takes. */
+html:has(dialog[open], .palette) { overflow: hidden; scrollbar-gutter: stable; }
+
 /* ---- Phone menu ---- */
 .menu { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--pad) 24px; border: 0; background: var(--bg); color: var(--text); overscroll-behavior: contain; }
 .menu[open] { display: flex; flex-direction: column; }
@@ -100,7 +103,7 @@
 .palette-input input::placeholder { color: var(--text-3); opacity: 1; }
 .palette-input:focus-within { border-bottom-color: var(--accent); }
 .esc { min-width: 48px; min-height: 44px; color: var(--text-2); font: 400 13px var(--mono); }
-.palette-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.palette-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
 .palette-group { padding: 12px 10px 4px; color: var(--text-3); font: 400 12.5px/1.5 var(--mono); }
 .palette-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 8px; font-size: 15px; text-align: left; }
 .palette-item svg { flex: none; width: 17px; height: 17px; color: var(--text-3); }
@@ -119,7 +122,7 @@
 .motion .term-dock { transition: transform 0.3s var(--out), visibility 0s 0.3s; }
 .motion .term-dock.open { transition: transform 0.3s var(--out); }
 .term-dock .terminal { height: 100%; border-width: 1px 0 0; border-radius: 16px 16px 0 0; }
-.term-dock .term-body { flex: 1; min-height: 0; height: auto; }
+.term-dock .term-body { flex: 1; min-height: 0; height: auto; overscroll-behavior: contain; }
 .term-dock .term-chips { flex: none; flex-wrap: nowrap; overflow-x: auto; }
 .term-dock .term-chip { flex: none; }
 @media (min-width: 721px) {

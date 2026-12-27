@@ -19,7 +19,8 @@ export const start = () => ({ rows: ROWS, request: null, steps: [], token: null,
 
 /** Sends a request. `steps` lists each stop it reached and what happened there: pass, stop, skip or wait. */
 export function send(state, request) {
-  const base = { ...state, request, steps: [], token: null, end: null, canUndo: false };
+  // While the rows are gone, whatever is asked next, they can still be brought back.
+  const base = { ...state, request, steps: [], token: null, end: null, canUndo: !state.rows };
   if (request === "foreign")
     return {
       ...base,
@@ -51,7 +52,6 @@ export function send(state, request) {
       ],
       end: "stopped",
       message: "The dry run found nothing to delete. Undo to bring the 12 rows back.",
-      canUndo: true,
     };
   return {
     ...base,

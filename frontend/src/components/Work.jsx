@@ -5,23 +5,32 @@ import { Drawing, Flagship } from "./Flagship";
 import { Icon } from "./Icon";
 import { Head, LinkButtons, VisibilityBadge, plain } from "./Shared";
 
+const tops = (list) => {
+  const { top } = list.getBoundingClientRect();
+  return new Map([...list.children].map((el) => [el.dataset.key, el.getBoundingClientRect().top - top]));
+};
+
 /** When the list changes, rows that stay glide from where they were and new ones fade in. */
 function useGlide(ref, key, on) {
-  const was = useRef(new Map());
+  const last = useRef(key);
+  const was = useRef(null);
+  // The new list isn't on the page yet, so this is where the rows stand now, even after a resize or half-way through a glide.
+  if (last.current !== key) {
+    last.current = key;
+    was.current = on ? tops(ref.current) : null;
+  }
   useLayoutEffect(() => {
+    if (!was.current) return;
     const rows = [...ref.current.children];
-    const top = ref.current.getBoundingClientRect().top;
-    const is = new Map(rows.map((el) => [el.dataset.key, el.getBoundingClientRect().top - top]));
-    if (on && was.current.size)
-      for (const el of rows) {
-        const before = was.current.get(el.dataset.key);
-        const move =
-          before === undefined
-            ? [{ opacity: 0 }, { opacity: 1 }]
-            : [{ transform: `translateY(${before - is.get(el.dataset.key)}px)` }, { transform: "none" }];
-        if (before !== is.get(el.dataset.key)) el.animate?.(move, { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
-      }
-    was.current = is;
+    for (const el of rows) el.getAnimations().forEach((a) => a.cancel());
+    const is = tops(ref.current);
+    for (const el of rows) {
+      const [from, to] = [was.current, is].map((all) => all.get(el.dataset.key));
+      if (from === to) continue;
+      const move = from === undefined ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${from - to}px)` }, { transform: "none" }];
+      el.animate(move, { duration: 280, easing: "cubic-bezier(.22,1,.36,1)" });
+    }
+    was.current = null;
   }, [key]);
 }
 
@@ -39,7 +48,7 @@ export const Work = memo(function Work({ motion, demo, onOpenCase, filter, onFil
           <Flagship key={f.id} f={f} flip={i % 2 === 1} motion={motion} run={runOf(f.id)} onOpenCase={onOpenCase} />
         ))}
 
-        <h3 className="sub">On the drawing board</h3>
+        <h3 className="sub">Still being built</h3>
         {withWindow.map((d) => (
           <Drawing key={d.title} d={d} motion={motion} run={runOf(d.title)} />
         ))}

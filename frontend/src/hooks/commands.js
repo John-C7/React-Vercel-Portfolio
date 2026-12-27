@@ -99,7 +99,7 @@ function listProjects(rest) {
       ...featured.map((f) => [k(`  ${pad(f.id, 20)}`), o(f.visibility === "private" ? "private, case study only" : "public repo")]),
       [c("hackathon podiums")],
       ...hackathonWins.map((f) => [k(`  ${pad(f.title, 20)}`), o(f.kicker.replace(/^\W+/, ""))]),
-      [c("on the drawing board")],
+      [c("still being built")],
       ...drawingBoard.map((d) => [k(`  ${pad(d.title, 20)}`), o(d.status)]),
       [o("read more with "), k("case-study <name>")],
     ],

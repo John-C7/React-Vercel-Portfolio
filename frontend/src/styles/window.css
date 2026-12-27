@@ -36,7 +36,7 @@
 .hand .unread path { opacity: 0.25; }
 .motion .hand path { transition: fill 0.2s, opacity 0.3s; }
 .vote-names, .vote-cols li { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; }
-.vote-names { margin-bottom: 6px; color: var(--text-3); font: 400 12.5px/1.5 var(--mono); }
+.vote-names { align-items: end; margin-bottom: 6px; color: var(--text-3); font: 400 12.5px/1.5 var(--mono); }
 .vote-cols { display: grid; gap: 6px; }
 .read { min-width: 0; min-height: 44px; padding: 4px 2px; border: 1px solid transparent; border-radius: 8px; background: var(--raised); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .read.slip { border-color: var(--line-2); background: none; color: var(--bad); }
@@ -59,8 +59,8 @@
   .vote > * { grid-area: 1 / 1; }
   .vote-names, .vote-cols li { grid-template: 20px 44px 24px 44px 24px auto / minmax(0, 1fr); gap: 4px 0; margin: 0; }
   .vote-names span:nth-child(1) { grid-row: 1; }
-  .vote-names span:nth-child(2) { grid-row: 3; align-self: end; }
-  .vote-names span:nth-child(3) { grid-row: 5; align-self: end; }
+  .vote-names span:nth-child(2) { grid-row: 3; }
+  .vote-names span:nth-child(3) { grid-row: 5; }
   .vote-names { pointer-events: none; }
   .vote-cols { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .vote-cols li > :nth-child(1) { grid-row: 2; }
@@ -116,7 +116,6 @@
   .picks button:hover { border-color: var(--text-3); }
 }
 .track { --step: 52px; position: relative; display: grid; grid-auto-rows: var(--step); }
-.track.tall { --step: 72px; }
 .track li:not(.ring) { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: center; gap: 0 14px; padding-left: 4px; }
 .track li:not(.ring, :last-child)::before { content: ""; position: absolute; left: 17.5px; top: 50%; width: 1px; height: 100%; background: var(--line-2); }
 .track i { position: relative; grid-row: span 2; display: grid; place-items: center; align-self: center; width: 28px; height: 28px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); }
@@ -160,7 +159,7 @@
 
 /* ---- The terminal ---- */
 .terminal { display: flex; flex-direction: column; }
-.term-body { height: 264px; overflow: hidden auto; padding: 12px 16px; font: 400 13.5px/1.65 var(--mono); overscroll-behavior: contain; scrollbar-width: thin; }
+.term-body { height: 264px; overflow: hidden auto; padding: 12px 16px; font: 400 13.5px/1.65 var(--mono); scrollbar-width: thin; }
 .term-line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .term-line .p { color: var(--accent-2); }
 .term-line .c { color: var(--text); font-weight: 600; }
@@ -177,6 +176,13 @@
 .term-chip { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; font: 400 13px/1.2 var(--mono); white-space: nowrap; }
 @media (hover: hover) {
   .term-chip:hover { border-color: var(--accent); }
+}
+/* Tall enough for all of the opening text at each width, so its first line is never scrolled away. */
+@media (max-width: 479.98px) {
+  .hero .term-body { height: 336px; }
+}
+@media (max-width: 359.98px) {
+  .hero .term-body { height: 384px; }
 }
 @media (min-width: 1000px) {
   .hero .term-body { height: 304px; }

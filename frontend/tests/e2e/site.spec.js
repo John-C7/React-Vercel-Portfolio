@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { caseStudies } from "../../src/data/caseStudies.js";
+import { featured } from "../../src/data/content.js";
 
 const SHOTS = "screenshots";
 const THEMES = ["dark", "light"];
@@ -55,6 +56,14 @@ async function settled(page, selector) {
         check();
       }),
   );
+}
+
+/** A demo's window has landed with its whole title bar in view, right under the header. */
+async function landed(page, id) {
+  await settled(page, ".bar");
+  const gap = await page.locator(`#win-${id}`).evaluate((el) => el.getBoundingClientRect().top - document.querySelector(".bar").getBoundingClientRect().bottom);
+  expect(gap, "below the header").toBeGreaterThanOrEqual(0);
+  expect(gap, "near the header").toBeLessThan(40);
 }
 
 /** On a phone the theme and terminal buttons are inside the menu. */
@@ -375,6 +384,7 @@ for (const [cmd, id, says] of [["lastseen keys", "lastseen", "checked the desk, 
     await expect(win).toBeFocused();
     await expect(win).toContainText(says, { timeout: 8000 });
     await expect(win).toBeInViewport({ ratio: 0.3 });
+    await landed(page, id);
   });
 
 test("typing a command runs its window, with motion off too", async ({ page }) => {
@@ -384,6 +394,7 @@ test("typing a command runs its window, with motion off too", async ({ page }) =
   await input.press("Enter");
   await expect(page.locator("#win-proofgate")).toBeFocused();
   await expect(page.locator("#win-proofgate")).toContainText("The proof no longer holds");
+  await landed(page, "proofgate");
 });
 
 test("the terminal types one command by itself, and is done in under two and a half seconds", async ({ page }) => {
@@ -392,6 +403,14 @@ test("the terminal types one command by itself, and is done in under two and a h
   await expect(page.locator("#term-input-hero")).toBeAttached({ timeout: 2500 });
   await expect(page.locator(".hero .term-body")).toContainText("cat now.yaml");
   await expect(page.locator(".hero .term-line .c")).toHaveCount(1);
+});
+
+test("the terminal's opening text fits without scrolling", async ({ page }) => {
+  await visit(page);
+  for (const width of [1440, 768, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.locator(".hero .term-body").evaluate((el) => el.scrollHeight - el.clientHeight), `${width}`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("a window is in its place, whole and solid, once its top is well up the screen", async ({ page }) => {
@@ -433,6 +452,39 @@ test("resizing half way down the page stays at the same project", async ({ page 
     .toBe(true);
 });
 
+test("after a resize at the top, a link still leads down the page", async ({ page }, info) => {
+  test.skip(isMobile(info), "the links in the header are for wide screens");
+  await visitMoving(page);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await settled(page, ".bar");
+  await page.locator(".bar-nav").getByRole("link", { name: "Projects" }).click();
+  await expect.poll(() => page.locator("#work").evaluate((el) => Math.abs(el.getBoundingClientRect().top - 63))).toBeLessThanOrEqual(2);
+});
+
+test("the page stands still under the command menu, a case study and the phone menu", async ({ page }, info) => {
+  await visitMoving(page);
+  await page.locator("#work-lastseen").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await settled(page, ".bar");
+  const look = () => page.evaluate(() => [window.scrollY, document.body.clientWidth, getComputedStyle(document.documentElement).overflowY]);
+  const [y, width, free] = await look();
+  expect(free).toBe("scroll");
+  const steps = [
+    [() => page.locator(".crumb").click(), page.locator(".palette")],
+    [() => opener(page, "lastseen").evaluate((el) => el.click()), drawer(page)],
+    ...(isMobile(info) ? [[() => page.getByRole("button", { name: "Open menu" }).click(), page.locator("#mobile-menu")]] : []),
+  ];
+  for (const [open, layer] of steps) {
+    await open();
+    await expect(layer).toBeVisible();
+    await expect.poll(() => layer.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    expect(await look()).toEqual([y, width, "hidden"]);
+    await page.keyboard.press("Escape");
+    await expect(layer).toBeHidden();
+    await settled(page, ".bar");
+    expect(await look()).toEqual([y, width, "scroll"]);
+  }
+});
+
 test("the motion switch at the foot of the page works and is remembered", async ({ page }) => {
   await visitMoving(page);
   await page.locator(".foot").getByRole("button", { name: "Motion" }).click();
@@ -470,6 +522,29 @@ test("projects filter, and the row under the pointer is the one in the preview",
   if (isMobile(info)) return;
   await page.locator(".list li").nth(1).hover();
   await expect(page.locator(".preview")).toContainText("github.com/John-C7/Automated-Attendance");
+});
+
+test("rows glide from where they stood right before the filter changed", async ({ page }, info) => {
+  test.skip(isMobile(info), "a desktop window made narrow");
+  await visitMoving(page);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.locator("#more-projects").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await settled(page, ".bar");
+  const rows = await page.evaluate(async () => {
+    const top = (el) => el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top;
+    const all = () => [...document.querySelectorAll(".list li")];
+    const before = new Map(all().map((el) => [el.dataset.key, top(el)]));
+    [...document.querySelectorAll(".filters button")].find((b) => b.textContent === "Backend").click();
+    await new Promise((done) => setTimeout(done));
+    return all().map((el) => {
+      const [glide] = el.getAnimations();
+      const from = glide ? new DOMMatrix(glide.effect.getKeyframes()[0].transform).m42 : 0;
+      glide?.cancel();
+      return [before.get(el.dataset.key), top(el) + from];
+    });
+  });
+  expect(rows).toHaveLength(3);
+  for (const [stood, from] of rows) expect(Math.abs(stood - from)).toBeLessThan(1);
 });
 
 test("working part: the vote", async ({ page }, info) => {
@@ -529,9 +604,16 @@ test("working part: the gate", async ({ page }) => {
   await toy.getByRole("button", { name: "Delete 12 rows" }).click();
   await expect(say).toContainText("Nothing has changed yet");
   await toy.getByRole("button", { name: "Confirm" }).click();
+  // Nothing on the right changes until the request has been through the last stop.
+  await expect(say).toContainText("On its way");
+  await expect(toy).toContainText("Ledger: 12 rows");
+  await expect(toy.locator(".lines li")).toHaveCount(1);
   await expect(say).toContainText("12 rows deleted");
+  await expect(toy).toContainText("Ledger: 0 rows");
   await toy.getByRole("button", { name: "Confirm" }).click();
   await expect(say).toContainText("already been used");
+  await toy.getByRole("button", { name: "Read my net worth" }).click();
+  await expect(say).toContainText("blacked out");
   await toy.getByRole("button", { name: "Undo" }).focus();
   await page.keyboard.press("Enter");
   await expect(toy).toContainText("Ledger: 12 rows");
@@ -553,6 +635,12 @@ test("working part: the merge gate", async ({ page }) => {
   await expect(say).toContainText("Merged");
   await expect(toy.locator(".commits li")).toHaveCount(4);
   await expect(fix).toBeFocused();
+});
+
+test("every point about a flagship is on the page", async ({ page }) => {
+  await visit(page);
+  for (const f of featured) for (const p of f.points) await expect(page.locator(`#work-${f.id} .points`)).toContainText(p);
+  await expect(page.locator("#work-ocr-llm")).toContainText("still better on whole words");
 });
 
 test("nothing is asked of another server", async ({ page, baseURL }) => {

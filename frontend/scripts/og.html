@@ -11,19 +11,20 @@
       @font-face { font-family: "Inter"; src: url("../public/fonts/inter.woff2") format("woff2"); font-weight: 400 700; }
       @font-face { font-family: "JetBrains Mono"; src: url("../public/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 400 600; }
       * { box-sizing: border-box; margin: 0; }
+      /* The dark colours of styles/base.css. */
       body { width: 1200px; height: 630px; overflow: hidden; background: #0b0d12; color: #e9ecf3; font-family: "Inter", system-ui, sans-serif; }
-      .card { position: relative; width: 1200px; height: 630px; padding: 68px 76px 60px; display: flex; flex-direction: column;
-        background: radial-gradient(760px 520px at -4% -14%, #3a2a86 0, transparent 70%), radial-gradient(720px 480px at 106% 116%, #0b5663 0, transparent 70%), #0b0d12; }
-      .card::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(#ffffff0f 1px, transparent 1px), linear-gradient(90deg, #ffffff0f 1px, transparent 1px); background-size: 60px 60px; mask-image: linear-gradient(120deg, #000, transparent 75%); }
+      .card { position: relative; width: 1200px; height: 630px; padding: 68px 76px 60px; display: flex; flex-direction: column; }
+      /* The faint grid of the first screen, gone before it reaches an edge. */
+      .card::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#222732 1px, transparent 1px) 0 -1px / 56px 56px, linear-gradient(90deg, #222732 1px, transparent 1px) 50% 0 / 56px 56px; mask-image: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent); }
       .card > * { position: relative; }
-      .mark { position: absolute; top: 68px; right: 76px; width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; font: 600 28px "JetBrains Mono", monospace; color: #0b0d12; background: linear-gradient(110deg, #a78bfa, #8b6cff 35%, #22d3ee); }
-      .role { font-size: 25px; font-weight: 500; color: #c3c8d6; }
+      .mark { position: absolute; top: 68px; right: 76px; width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; font: 600 28px "JetBrains Mono", monospace; color: #0b0d12; background: #8b6cff; }
+      .role { font-size: 25px; font-weight: 500; color: #a4abbd; }
       h1 { margin-top: 26px; font: 700 108px/0.98 "Space Grotesk", sans-serif; letter-spacing: -0.045em; }
-      h1 span { background: linear-gradient(110deg, #a78bfa, #8b6cff 45%, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; }
-      .line { margin-top: 26px; font-size: 30px; line-height: 1.35; color: #c3c8d6; max-width: 900px; }
-      ul { margin: auto 0 0; padding: 26px 0 0; list-style: none; display: grid; grid-template-columns: 1fr 1.25fr 1.2fr; gap: 36px; border-top: 1px solid #ffffff2e; }
+      h1 span { color: #8b6cff; }
+      .line { margin-top: 26px; font-size: 30px; line-height: 1.35; color: #a4abbd; max-width: 900px; }
+      ul { margin: auto 0 0; padding: 26px 0 0; list-style: none; display: grid; grid-template-columns: 1fr 1.25fr 1.2fr; gap: 36px; border-top: 1px solid #363d4c; }
       li b { display: block; font: 700 38px "Space Grotesk", sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
-      li span { display: block; margin-top: 4px; font-size: 20px; color: #a4abbd; }
+      li span { display: block; margin-top: 4px; font-size: 20px; color: #8d94a8; }
     </style>
   </head>
   <body>

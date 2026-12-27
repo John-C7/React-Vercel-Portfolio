@@ -7,13 +7,15 @@ const BLOCKS = "main > section:not(#work), #work > .wrap > *";
 /** Keeps the reader where they were when the window changes width, as when a phone is turned. */
 export function useKeepPlace() {
   useLayoutEffect(() => {
-    const root = document.documentElement;
+    // The body leaves out the scrollbar's room even while an overlay hides the scrollbar.
+    const width = () => document.body.clientWidth;
     const blocks = [...document.querySelectorAll(BLOCKS)];
     let place = null;
-    let was = root.clientWidth;
+    let was = width();
     return follow(() => {
-      if (place && window.scrollY > 0 && root.clientWidth !== was) {
-        was = root.clientWidth;
+      const changed = width() !== was;
+      was = width();
+      if (place && window.scrollY > 0 && changed) {
         const { top, height } = place.el.getBoundingClientRect();
         return () => window.scrollTo({ top: window.scrollY + top - BAR + placeAt(place.at, height), behavior: "instant" });
       }

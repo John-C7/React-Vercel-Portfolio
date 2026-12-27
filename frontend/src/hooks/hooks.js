@@ -97,7 +97,7 @@ export function useTheme() {
       const next = want === "dark" || want === "light" ? want : t === "dark" ? "light" : "dark";
       const apply = () => showTheme(next);
       // View Transitions give a smooth cross-fade where supported.
-      if (document.startViewTransition && motionOn()) document.startViewTransition(apply);
+      if (document.startViewTransition && motionOn()) document.startViewTransition(apply).ready.catch(() => {}); // a second press may cut this one short
       else apply();
       try {
         localStorage.setItem("theme", next);

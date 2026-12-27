@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { run } from "./ticker";
 
 // Everything that follows the scroll position shares one passive listener. Once a frame every reader
@@ -25,19 +24,4 @@ export function follow(reader) {
     window.removeEventListener("scroll", wake);
     window.removeEventListener("resize", wake);
   };
-}
-
-/** Calls `onMove(rect, viewportHeight)` for the element in `ref` whenever the page has scrolled or been resized. */
-export function useScrollFollow(ref, onMove, enabled = true) {
-  const latest = useRef(onMove);
-  latest.current = onMove;
-  useEffect(() => {
-    if (!enabled) return;
-    return follow(() => {
-      if (!ref.current) return;
-      const rect = ref.current.getBoundingClientRect();
-      const height = window.innerHeight;
-      return () => latest.current(rect, height);
-    });
-  }, [ref, enabled]);
 }

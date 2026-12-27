@@ -28,7 +28,7 @@ export default function App() {
   const startDemo = useCallback((id) => {
     setDockOpen(false); // it would cover the window
     setDemo((d) => ({ id, n: d.n + 1 }));
-    goTo(`win-${id}`);
+    goTo(`run-${id}`); // the window itself is still moving into place
   }, []);
   const session = useTerminalSession({ onTheme: toggleTheme, onOpenCase: openCase, onFilter: setFilter, onDemo: startDemo });
   const [toastMsg, toast] = useToast();

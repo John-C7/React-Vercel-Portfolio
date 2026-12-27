@@ -120,6 +120,16 @@ test("gate: a delete waits, a token works once, and undo brings the rows back", 
   assert.equal(gate.confirm(gate.start()).rows, gate.ROWS, "no token, no write");
 });
 
+test("gate: undo stays open after another request, for as long as the rows are gone", () => {
+  const gone = gate.confirm(gate.send(gate.start(), "delete"));
+  for (const { id } of gate.REQUESTS) {
+    const next = gate.send(gone, id);
+    assert.equal(next.canUndo, true, id);
+    assert.equal(gate.undo(next).rows, gate.ROWS, id);
+    assert.equal(gate.send(gate.start(), id).canUndo, false, id);
+  }
+});
+
 test("gate: a read passes without touching the ledger, and is logged", () => {
   const s = gate.send(gate.start(), "read");
   assert.equal(s.rows, gate.ROWS);

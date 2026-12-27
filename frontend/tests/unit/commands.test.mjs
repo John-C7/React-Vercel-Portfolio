@@ -25,6 +25,10 @@ test("projects --filter filters, and rejects what it doesn't know", () => {
   assert.equal(runCommand("projects please").action, undefined);
 });
 
+test("projects lists the finished work, and what is still being built", () => {
+  assert.match(text(runCommand("projects")), /flagships[^]*hackathon podiums[^]*still being built\n  proofgate/);
+});
+
 test("theme takes an optional value", () => {
   assert.deepEqual(runCommand("theme").action, { type: "theme", value: undefined });
   assert.deepEqual(runCommand("theme light").action, { type: "theme", value: "light" });
