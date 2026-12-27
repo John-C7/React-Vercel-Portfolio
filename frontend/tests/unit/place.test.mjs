@@ -1,29 +1,30 @@
-// Where the reader ends up when a pinned section becomes a plain one, or the window changes.
+// Where the reader is, and where they end up when the window changes width.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BAR, placeAt, placeIn } from "../../src/motion/spot.js";
+import { BAR, LINE, placeAt, placeIn } from "../../src/motion/spot.js";
+import { DEMOS, PLACES, pathOf, where } from "../../src/places.js";
 
-const SCREEN = 840;
-const PINNED = 2070;
-const PLAIN = 900;
-const at = (past, height, pinned) => placeIn({ top: BAR - past, height }, SCREEN, pinned);
-
-test("nothing changes when the page keeps its shape", () => {
-  for (const past of [0, 300, 900, 1500, 2000]) assert.ok(Math.abs(placeAt(at(past, PINNED, true), PINNED, SCREEN, true) - past) < 1e-9);
-  for (const past of [0, 300, 899]) assert.ok(Math.abs(placeAt(at(past, PLAIN, false), PLAIN, SCREEN, false) - past) < 1e-9);
+test("nothing moves when the page keeps its shape", () => {
+  for (const past of [0, 300, 899]) assert.ok(Math.abs(placeAt(placeIn({ top: BAR - past, height: 900 }), 900) - past) < 1e-9);
 });
 
-test("switching motion off mid-machine lands on that machine, and back on finds it apart", () => {
-  assert.equal(placeAt(at(700, PINNED, true), PLAIN, SCREEN, false), 0);
-  assert.equal(placeAt(at(0, PLAIN, false), PINNED, SCREEN, true), PINNED - SCREEN);
+test("a section that grows or shrinks keeps the reader the same way through it", () => {
+  const half = placeIn({ top: BAR - 450, height: 900 });
+  assert.equal(placeAt(half, 1600), 800);
+  assert.equal(placeAt(half, 500), 250);
 });
 
-test("half way out of a pinned machine is half way through a plain one", () => {
-  const out = placeAt(at(PINNED - SCREEN + SCREEN / 2, PINNED, true), PLAIN, SCREEN, false);
-  assert.equal(out, PLAIN / 2);
+test("the prompt names the last place whose top has passed the line, and the last one at the foot", () => {
+  assert.equal(where([64, 900, 1400], 300), 0);
+  assert.equal(where([-900, 300, 800], 300), 1);
+  assert.equal(where([-900, 301, 800], 300), 0);
+  assert.equal(where([-900, -300, 800], 300, true), 2);
+  // A section that a link has just brought up under the header counts as the current one.
+  assert.equal(where([-900, BAR + 16, 800], LINE), 1);
 });
 
-test("a resized pinned machine is just as far apart as before", () => {
-  const place = at(615, PINNED, true);
-  assert.equal(placeAt(place, 1610, 640, true), 485);
+test("every place has one path of its own, and every running window stands in one", () => {
+  assert.equal(new Set(PLACES.map((p) => p.path)).size, PLACES.length);
+  for (const { path } of PLACES) assert.match(path, /^~(\/[\w-]+)*$/);
+  for (const d of DEMOS) assert.equal(pathOf(`work-${d.id}`), `~/work/${d.id}`);
 });

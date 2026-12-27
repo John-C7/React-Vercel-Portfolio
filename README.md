@@ -1,6 +1,6 @@
 # Portfolio
 
-The source of [john-charles.vercel.app](https://john-charles.vercel.app/): a single page where three systems are drawn as machines that come apart as you scroll. Each has a small working part to try and a full case study. Built with Preact and Vite. Preact is its only runtime dependency.
+The source of [john-charles.vercel.app](https://john-charles.vercel.app/): a single page laid out as a workspace. Each main project is a quiet window with a small model of its idea running inside, and the terminal at the top drives them all. Built with Preact and Vite. Preact is its only runtime dependency.
 
 ## Run it
 
@@ -35,15 +35,16 @@ Two rules, both enforced by `npm test`:
 content.js ─┬─► components          the page
             ├─► hooks/commands.js   the terminal, as plain functions
             └─► site/plugin.js      meta tags, JSON-LD, sitemap, no-JS page, first words
-caseStudies.js ─┬─► CaseStudy.jsx ─► Diagram.jsx          the flat diagram
-                └─► machine/project.js ─► Machine.jsx     the machine
+caseStudies.js ───► CaseStudy.jsx ─► Diagram.jsx
+places.js ─────────► header prompt, window titles, commands
 ```
 
-- **The machines** come from the same diagrams as the case studies. `machine/project.js` turns rows of nodes into slabs and flattens them to points, with no DOM. `machine/parts.js` holds each part's colour, shape and details. `Machine.jsx` draws it once and then only updates attributes. A new node needs an entry in `parts.js`, and a test says so.
-- **The working parts** are toy models. Their logic is in `src/toys`, apart from the page and tested there.
-- **Motion** has one switch, in the header. It starts off for visitors who ask for reduced motion. With it off, the machines stand apart and still and nothing is pinned. Switching it, or resizing the window, keeps the reader where they were (`motion/place.js`). All frame work shares one loop, `motion/ticker.js`, which stops when nothing moves.
-- **Type** is Archivo, served from `public/fonts` under its [open licence](frontend/public/fonts/OFL.txt). The page asks no other server for anything.
-
+- **Paths.** `places.js` lists every part of the page as a folder path, in page order. The header's prompt, the window titles and the section labels all read from it, and it names the command that starts each window.
+- **The windows** hold toy models: a vote on a line of handwriting, a search for lost keys, a gate in front of a ledger and a merge gate. Their logic is in `src/toys`, apart from the page and tested there. `components/Window.jsx` is the frame.
+- **The terminal** in the hero and the panel behind the `` ` `` key share one session. A command that runs a demo scrolls to its window and starts it there.
+- **Case studies** open out of their window with a view transition where the browser has it, and fade in elsewhere (`motion/morph.js`).
+- **Motion** follows the system's reduced motion setting, and has a switch at the foot of the page. With it off, everything stands in its final state. All frame work shares one loop, `motion/ticker.js`, which stops when nothing moves.
+- **Type** is Space Grotesk, Inter and JetBrains Mono, cut down to the letters the page needs and served from `public/fonts` under their [open licence](frontend/public/fonts/OFL.txt). The page asks no other server for anything.
 - A case study has its own address, such as `/#/case/lastseen`, so it can be shared and the Back button closes it.
 - Diagrams are data. One description gives a wide drawing on a desktop and a narrow one on a phone.
 - Keys: `Ctrl`/`⌘` + `K` or `/` opens the command menu, and `` ` `` opens the terminal.
@@ -51,13 +52,13 @@ caseStudies.js ─┬─► CaseStudy.jsx ─► Diagram.jsx          the flat d
 ## Test it
 
 ```bash
-npm test                              # content rules, commands, machine geometry, toys
+npm test                              # content rules, commands, colour contrast, toys
 npx playwright install chromium       # once
 npm run build && npm run test:e2e     # browser tests on desktop and phone sizes
 npm run og                            # redraw the sharing image, public/og.png
 ```
 
-The browser tests check both themes with axe, keyboard use, sideways overflow, console errors and that every diagram label fits its box, and they try each machine and working part. CI runs all of it on each pull request, saves screenshots and a video, and runs Lighthouse against the build and the live site.
+The browser tests check both themes with axe, keyboard use, sideways overflow, console errors and that every diagram label fits its box, and they try each window. CI runs all of it on each pull request, saves screenshots and a video, and runs Lighthouse against the build and the live site.
 
 ## The other site
 

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import * as vote from "../../src/toys/vote.js";
 import * as locate from "../../src/toys/locate.js";
 import * as gate from "../../src/toys/gate.js";
+import * as merge from "../../src/toys/merge.js";
+import { LETTERS, set } from "../../src/toys/hand.js";
 import { FURNITURE, ROOM } from "../../src/toys/room.js";
 
 test("vote: agreement wins, a real word beats a slip, and silence can win", () => {
@@ -130,4 +132,48 @@ test("gate: an empty ledger only offers what the page has a button for", () => {
   assert.equal(empty.end, "stopped");
   assert.doesNotMatch(empty.message, /start again/);
   assert.equal(gate.undo(empty).rows, gate.ROWS);
+});
+
+test("vote: the sentence under it says what is in doubt and what the LLM may touch", () => {
+  const say = (state) => vote.verdict(state.map((pair, col) => vote.count(col, pair)));
+  assert.equal(say(vote.start()), "In doubt: 4, by and library. The LLM may fix by and library. It never gets 4, because numbers and names are off limits.");
+  assert.match(say(vote.LINE.map(() => ["right", "right"])), /^Nothing is in doubt/);
+  assert.equal(say(vote.LINE.map((_, i) => (i ? ["right", "right"] : ["nothing", "nothing"]))), "In doubt: word 1.");
+});
+
+test("handwriting: every letter of the line is drawn, words don't touch, and all of it fits its strip", () => {
+  const { words, width } = set(vote.LINE.map((w) => w.right));
+  words.forEach((w, i) => i && assert.ok(w.x >= words[i - 1].x + words[i - 1].w + 20, w.word));
+  for (const { word, letters } of words)
+    for (const { ch, x } of letters) {
+      const points = [...LETTERS[ch][1].matchAll(/([MQL])([^MQLHVZ]+)/g)].flatMap(([, , n]) => n.match(/-?\d+/g).map(Number));
+      const [xs, ys] = [0, 1].map((k) => points.filter((_, i) => i % 2 === k));
+      // The strip in VoteToy.jsx runs from -20 to width + 10, and from -80 to 44.
+      assert.ok(Math.min(...xs) + x >= -20 && Math.max(...xs) + x <= width + 10, `${word}: ${ch} sideways`);
+      assert.ok(Math.min(...ys) >= -80 && Math.max(...ys) <= 44, `${word}: ${ch} up and down`);
+    }
+});
+
+test("locate: the next place to look is the likeliest one, and never the one just searched", () => {
+  assert.equal(locate.likeliest([]), "desk");
+  const one = locate.notThere([], "desk");
+  assert.equal(locate.likeliest(one), "counter");
+  assert.equal(locate.likeliest(locate.notThere(one, "counter")), "coat");
+});
+
+test("merge: a good change is merged, a bad one stops at its check, and fixing it lets it through", () => {
+  const ok = merge.send(merge.start(), "rename");
+  assert.deepEqual(ok.steps, ["pass", "pass", "pass"]);
+  assert.equal(ok.main.length, merge.start().main.length + 1);
+  for (const { id, breaks } of merge.CHANGES.filter((c) => c.breaks)) {
+    const back = merge.send(ok, id);
+    assert.equal(back.end, "back");
+    assert.equal(back.steps.length, merge.CHECKS.findIndex((c) => c.id === breaks) + 1);
+    assert.deepEqual(back.main, ok.main);
+    const fixed = merge.fix(back);
+    assert.equal(fixed.end, "merged");
+    assert.match(fixed.main.at(-1), /, fixed$/);
+    assert.equal(merge.send(fixed, id).end, "same");
+  }
+  assert.equal(merge.fix(ok), ok, "nothing to fix");
 });
