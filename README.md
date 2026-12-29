@@ -44,6 +44,7 @@ places.js ─────────► header prompt, window titles, commands
 - **The terminal** in the hero and the panel behind the `` ` `` key share one session. A command that runs a demo scrolls to its window and starts it there.
 - **Case studies** open out of their window with a view transition where the browser has it, and fade in elsewhere (`motion/morph.js`).
 - **Motion** follows the system's reduced motion setting, and has a switch at the foot of the page. With it off, everything stands in its final state. All frame work shares one loop, `motion/ticker.js`, which stops when nothing moves.
+- **The comet** behind the pointer is drawn on one canvas over the page (`motion/comet.js`). It is there for a mouse or trackpad with motion on, sleeps when the pointer rests, and has its own switch in the header.
 - **Type** is Space Grotesk, Inter and JetBrains Mono, cut down to the letters the page needs and served from `public/fonts` under their [open licence](frontend/public/fonts/OFL.txt). The page asks no other server for anything.
 - A case study has its own address, such as `/#/case/lastseen`, so it can be shared and the Back button closes it.
 - Diagrams are data. One description gives a wide drawing on a desktop and a narrow one on a phone.
@@ -52,7 +53,7 @@ places.js ─────────► header prompt, window titles, commands
 ## Test it
 
 ```bash
-npm test                              # content rules, commands, colour contrast, toys
+npm test                              # content rules, commands, colour contrast, toys, the comet
 npx playwright install chromium       # once
 npm run build && npm run test:e2e     # browser tests on desktop and phone sizes
 npm run og                            # redraw the sharing image, public/og.png

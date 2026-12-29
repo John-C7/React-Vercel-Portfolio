@@ -5,6 +5,11 @@
 .bar-in { display: flex; align-items: center; gap: 8px; height: 100%; }
 .brand { display: flex; flex: none; align-items: center; gap: 10px; min-height: 44px; font: 700 17px/1.2 var(--display); letter-spacing: -0.015em; white-space: nowrap; }
 .mark { display: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: 600 13px/1 var(--mono); letter-spacing: 0; }
+/* How far down the page the reader is. */
+@supports (animation-timeline: scroll()) {
+  @keyframes read { from { transform: scaleX(0); } }
+  .motion .bar::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--accent); transform-origin: left; animation: read linear both; animation-timeline: scroll(root); }
+}
 .crumb { flex: 0 1 auto; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 8px; color: var(--text-3); font: 400 13px/1.5 var(--mono); text-align: left; }
 .crumb-path { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crumb b { display: inline-block; color: var(--text); font-weight: 400; }
@@ -52,6 +57,16 @@
   -webkit-mask: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent);
   mask: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent);
 }
+/* The same grid in the accent colour, where the pointer is. */
+.lit {
+  position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
+  background: linear-gradient(var(--accent) 1px, transparent 1px) 0 -1px / 56px 56px, linear-gradient(90deg, var(--accent) 1px, transparent 1px) 50% 0 / 56px 56px;
+  -webkit-mask: radial-gradient(220px circle at var(--mx) var(--my), rgb(0 0 0 / 0.55), transparent), radial-gradient(closest-side, #000, transparent);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(220px circle at var(--mx) var(--my), rgb(0 0 0 / 0.55), transparent) intersect, radial-gradient(closest-side, #000, transparent);
+  transition: opacity 0.5s;
+}
+.comet-in .hero:hover .lit { opacity: 1; }
 .hero-in { display: grid; gap: 32px; }
 .hero-in > * { min-width: 0; }
 .status { display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px 4px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text-2); font-size: 13.5px; }
@@ -136,6 +151,13 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 .rows-list { border-bottom: 1px solid var(--line); }
 .flag + .rows-list { margin-top: clamp(56px, 6vw, 80px); }
 .entry { display: grid; gap: 12px 40px; padding-block: 28px; border-top: 1px solid var(--line); }
+/* A row draws its own line in the accent colour while the pointer is on it. */
+@media (hover: hover) {
+  .entry, .list li { position: relative; }
+  :is(.entry, .list li)::before { content: ""; position: absolute; inset: -1px 0 auto; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+  :is(.entry, .list li):hover::before { transform: none; }
+  .motion :is(.entry, .list li)::before { transition: transform 0.45s var(--out); }
+}
 .entry-side { display: grid; gap: 4px; align-content: start; justify-items: start; font-size: 14.5px; }
 .entry h4 { font-size: 20px; }
 .entry-main { display: grid; gap: 12px; align-content: start; max-width: 65ch; color: var(--text-2); font-size: 15.5px; }
@@ -143,13 +165,16 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 .entry .where-now { padding: 0; border: 0; color: var(--text); }
 .entry .btns { align-content: start; }
 .paper h3 { color: var(--text); font-size: clamp(19px, 1.8vw, 23px); line-height: 1.28; letter-spacing: -0.02em; }
+.paper .btn { justify-content: flex-start; }
 .when { color: var(--text-3); font: 400 13.5px/1.7 var(--mono); }
 .authors { color: var(--text-3); font-size: 14px; }
 .authors b { color: var(--text); font-weight: 600; }
+@media (min-width: 1000px) {
+  .paper .btns { flex-direction: column; }
+}
 .after { display: flex; flex-wrap: wrap; gap: 0 32px; margin-top: 16px; }
 @media (min-width: 760px) {
   .entry { grid-template-columns: var(--side) minmax(0, 1fr) auto; }
-  .paper { grid-template-columns: var(--side) minmax(0, 1fr); }
 }
 
 /* ---- More projects ---- */
@@ -193,7 +218,7 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
 /* ---- About, experience, awards, education ---- */
 .story { display: grid; gap: 16px 40px; margin-top: 12px; color: var(--text-2); }
 .story p { max-width: 62ch; }
-.story p:first-child { color: var(--text); font-size: 18px; line-height: 1.55; }
+.story p:first-child { max-width: 58ch; color: var(--text); font-size: clamp(18px, 1.7vw, 22px); line-height: 1.5; }
 .part { padding-block: 32px; border-top: 1px solid var(--line); }
 .part-head { margin-bottom: 20px; }
 .part h3 { font-size: 22px; }
@@ -209,11 +234,12 @@ main > section:not(.hero) { padding-block: clamp(64px, 8vw, 112px); }
   .part h4 .soft::before { content: none; }
 }
 @media (min-width: 560px) {
-  .part li { grid-template-columns: 152px minmax(0, 1fr); }
+  .part li { grid-template-columns: 176px minmax(0, 1fr); }
   .part .when { line-height: 26px; }
 }
 @media (min-width: 900px) {
-  .story { grid-template-columns: 1fr 1fr; }
+  .story { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
+  .story p:first-child { grid-column: 1 / -1; }
   .part { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 40px; }
   .part-head { margin: 0; }
   .part:not([id]) h3 { margin-top: 0; }

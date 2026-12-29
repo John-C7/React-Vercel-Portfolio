@@ -652,6 +652,75 @@ test("nothing is asked of another server", async ({ page, baseURL }) => {
   expect(away).toEqual([]);
 });
 
+/** Draws a quick stroke with the mouse, and says how many of the comet's pixels are painted. */
+async function flick(page, from = [300, 300], to = [700, 420]) {
+  await page.mouse.move(...from);
+  await page.mouse.move(...to, { steps: 12 });
+  return painted(page);
+}
+const painted = (page) =>
+  page.evaluate(() => {
+    const c = document.querySelector(".comet-layer canvas");
+    return c ? c.getContext("2d").getImageData(0, 0, c.width, c.height).data.filter((v, i) => i % 4 === 3 && v).length : null;
+  });
+
+test("a comet follows the pointer, and is gone once it rests", async ({ page }, info) => {
+  test.skip(isMobile(info), "for a mouse");
+  for (const theme of THEMES) {
+    await visitMoving(page, { theme });
+    await expect.poll(() => flick(page)).toBeGreaterThan(200);
+    await page.screenshot({ path: `${SHOTS}/desktop-${theme}-comet.png` });
+    await expect.poll(() => painted(page)).toBe(0);
+  }
+  // It never takes a press meant for the page.
+  await page.locator(".hero").getByRole("link", { name: "See my projects" }).click();
+  await expect(page).toHaveURL(/#work$/);
+});
+
+test("the comet is over an open case study too", async ({ page }, info) => {
+  test.skip(isMobile(info), "for a mouse");
+  await visitMoving(page);
+  await flick(page);
+  await opener(page, "lastseen").click();
+  await expect(drawer(page).getByRole("heading", { level: 2, name: "lastseen" })).toBeFocused();
+  await expect.poll(() => flick(page)).toBeGreaterThan(200);
+  // Nothing says what is painted on top, so let the layer take presses for a moment and ask what is there.
+  const top = await page.evaluate(() => {
+    const layer = document.querySelector(".comet-layer");
+    layer.style.pointerEvents = "auto";
+    const hit = layer.contains(document.elementFromPoint(700, 420));
+    layer.style.pointerEvents = "";
+    return hit;
+  });
+  expect(top).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+});
+
+test("the comet can be turned off, and stays off", async ({ page }, info) => {
+  test.skip(isMobile(info), "for a mouse");
+  await visitMoving(page);
+  await flick(page);
+  const button = page.getByRole("button", { name: "Comet cursor" });
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".comet-layer")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#term-input-hero")).toBeAttached();
+  expect(await flick(page)).toBe(null);
+  await page.getByRole("button", { name: "Comet cursor" }).click();
+  await expect.poll(() => flick(page)).toBeGreaterThan(200);
+});
+
+test("there is no comet with motion off, nor on a touch screen", async ({ page }, info) => {
+  await (isMobile(info) ? visitMoving : visit)(page);
+  if (isMobile(info)) await page.locator(".lead").tap();
+  else expect(await flick(page)).toBe(null);
+  await expect(page.locator(".comet-layer")).toHaveCount(0);
+  await expect(page.locator(".comet-switch")).toBeHidden();
+});
+
 /* Pictures for a person to look at. */
 for (const theme of THEMES)
   test(`captures, ${theme}`, async ({ page }, info) => {

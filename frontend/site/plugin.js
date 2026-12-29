@@ -83,7 +83,7 @@ export function shell() {
   const terminal = `<div class="win terminal"><div class="win-bar"><p class="win-path"><span>~/john-charles</span> <b aria-hidden="true">zsh</b></p></div><div class="term-body"></div><div class="term-chips">${TRY.map((t) => `<button class="term-chip">${t}</button>`).join("")}</div></div>`;
   const figures = list(proof.map((p) => `<b>${esc(p.value)}</b><span>${esc(p.label)}</span>${p.caseId ? `<button class="more">How ${icon}</button>` : ""}`)).replace("<ul>", '<ul class="proof">');
   const brand = `<a href="#top" class="brand"><i class="mark" aria-hidden="true">JC</i><span>${esc(profile.shortName)}</span></a>`;
-  return `<a class="skip-link" href="#main">Skip to content</a><header class="bar"><div class="wrap bar-in">${brand}</div></header><main id="main" tabindex="-1"><section class="hero" id="top" aria-label="Introduction"><div class="wrap"><div class="hero-in"><div class="hero-copy">${copy}</div>${terminal}</div>${figures}</div></section></main>`;
+  return `<a class="skip-link" href="#main">Skip to content</a><header class="bar"><div class="wrap bar-in">${brand}</div></header><main id="main" tabindex="-1"><section class="hero" id="top" aria-label="Introduction"><div class="lit" aria-hidden="true"></div><div class="wrap"><div class="hero-in"><div class="hero-copy">${copy}</div>${terminal}</div>${figures}</div></section></main>`;
 }
 
 export const robots = `User-agent: *\nAllow: /\n\nSitemap: ${HOME}sitemap.xml\n`;

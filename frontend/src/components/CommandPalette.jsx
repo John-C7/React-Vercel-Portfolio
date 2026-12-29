@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { hackathonWins, links, nav, profile, projectFilters, projects, research } from "../data/content";
 import { caseStudies } from "../data/caseStudies";
 import { copyText } from "../hooks/hooks";
+import { FINE } from "../motion/comet";
 import { goTo as scrollTo } from "../motion/motion";
 import { DEMOS, pathOf } from "../places";
 import { Icon } from "./Icon";
@@ -28,7 +29,7 @@ function subsequence(text, q) {
   return true;
 }
 
-export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, onDemo, toast }) {
+export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggleMotion, comet, onToggleComet, onOpenTerminal, onOpenCase, onFilter, onDemo, toast }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const inputRef = useRef(null);
@@ -94,9 +95,12 @@ export function CommandPalette({ isOpen, onClose, onToggleTheme, motion, onToggl
         keywords: "animation effects",
         run: onToggleMotion,
       },
+      ...(motion && window.matchMedia(FINE).matches
+        ? [{ group: "Actions", icon: "comet", label: `Turn comet cursor ${comet ? "off" : "on"}`, keywords: "pointer trail effects", run: onToggleComet }]
+        : []),
       { group: "Actions", icon: "arrowUp", label: "Back to top", run: () => scrollTo("top") },
     ],
-    [onToggleTheme, onToggleMotion, onOpenTerminal, onOpenCase, onFilter, onDemo, motion, toast],
+    [onToggleTheme, onToggleMotion, onToggleComet, onOpenTerminal, onOpenCase, onFilter, onDemo, motion, comet, toast],
   );
 
   const results = useMemo(() => {

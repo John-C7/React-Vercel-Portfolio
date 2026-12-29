@@ -29,9 +29,9 @@ export const Research = memo(function Research() {
                     </span>
                   ))}
                 </p>
-                <div className="btns">
-                  <LinkButtons items={r.links} about={r.title} />
-                </div>
+              </div>
+              <div className="btns">
+                <LinkButtons items={r.links} about={r.title} />
               </div>
             </li>
           ))}

@@ -8,6 +8,7 @@ import { Terminal } from "./Terminal";
 export const Hero = memo(function Hero({ session, onOpenCase }) {
   return (
     <section className="hero" id="top" aria-label="Introduction">
+      <div className="lit" aria-hidden="true" />
       <div className="wrap">
         <div className="hero-in">
           <div className="hero-copy">

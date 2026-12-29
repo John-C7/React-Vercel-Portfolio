@@ -23,6 +23,17 @@
   .win-path b { display: none; }
 }
 
+/* With the comet on, a window's edge is lit where the pointer is. */
+@property --mx { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --my { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --edge { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.comet .win {
+  border-color: transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, radial-gradient(360px circle at var(--mx) var(--my), var(--edge), transparent) border-box, linear-gradient(var(--line-2), var(--line-2)) border-box;
+  transition: --edge 0.4s;
+}
+.comet-in .win:hover { --edge: var(--accent); }
+
 /* A window settles into its place as it comes in, and is still by the time its top is well up the screen. */
 @supports ((animation-timeline: view()) and (animation-range: entry 0px entry 40vh)) {
   @keyframes settle { from { transform: translateY(36px) scale(0.965); } }
