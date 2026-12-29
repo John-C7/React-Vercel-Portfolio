@@ -1,49 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
-import { nav } from "./data/content";
 import { caseById } from "./data/caseStudies";
-import { useActiveSection, useCaseRoute, useRevealOnScroll, useScrolled, useSpotlight, useTheme, useToast } from "./hooks/hooks";
-import { Header } from "./components/Header";
-import { Hero } from "./components/Hero";
-import { About, Awards, Contact, Education, Experience, Footer, Research, Skills, Work } from "./components/Sections";
+import { useCaseRoute, useTheme, useToast } from "./hooks/hooks";
+import { useTerminalSession } from "./hooks/terminal";
+import { goTo, useMotion } from "./motion/motion";
+import { useKeepPlace } from "./motion/place";
 import { CaseStudy } from "./components/CaseStudy";
 import { CommandPalette } from "./components/CommandPalette";
-import { useCursorFx, useFxPreference } from "./hooks/cursorFx";
-import { Icon } from "./components/Icon";
+import { Contact, Footer } from "./components/Contact";
+import { Header } from "./components/Header";
+import { Hero } from "./components/Hero";
+import { Record, Skills } from "./components/Record";
+import { Research } from "./components/Research";
 import { TerminalDock } from "./components/Terminal";
-import { useTerminalSession } from "./hooks/terminal";
+import { Work } from "./components/Work";
 
-const SECTION_IDS = nav.map((n) => n.id);
 const isCase = (id) => Boolean(caseById[id]);
 
 export default function App() {
   const [theme, toggleTheme] = useTheme();
-  const [fx, toggleFx] = useFxPreference();
+  const [motion, toggleMotion] = useMotion();
+  useKeepPlace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const [caseId, openCase, closeCase] = useCaseRoute(isCase);
-  const session = useTerminalSession({ onTheme: toggleTheme, onOpenCase: openCase, onFilter: setFilter });
+  const [demo, setDemo] = useState({ id: null, n: 0 }); // which window to start, and how often it was asked for
+  const startDemo = useCallback((id) => {
+    setDockOpen(false); // it would cover the window
+    setDemo((d) => ({ id, n: d.n + 1 }));
+    goTo(`run-${id}`); // the window itself is still moving into place
+  }, []);
+  const session = useTerminalSession({ onTheme: toggleTheme, onOpenCase: openCase, onFilter: setFilter, onDemo: startDemo });
   const [toastMsg, toast] = useToast();
-  const active = useActiveSection(SECTION_IDS);
-  const pastHero = useScrolled(900);
-
-  useRevealOnScroll();
-  useSpotlight(fx);
-  useCursorFx(fx);
-
-  const onToggleFx = useCallback(() => {
-    toggleFx();
-    toast(`Cursor effects ${fx ? "off" : "on"}`);
-  }, [fx, toggleFx, toast]);
 
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const openDock = useCallback(() => setDockOpen(true), []);
   const closeDock = useCallback(() => setDockOpen(false), []);
+  const toggleDock = useCallback(() => setDockOpen((o) => !o), []);
+  const flipTheme = useCallback(() => toggleTheme(), [toggleTheme]);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (caseId) return; // the case study is modal and has its own keys
+      // A case study and the phone menu are modal and have their own keys.
+      if (document.querySelector("dialog[open]")) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -52,46 +52,50 @@ export default function App() {
         e.preventDefault();
         setPaletteOpen(true);
       } else if (e.key === "`" && !typing && !e.metaKey && !e.ctrlKey) {
-        // Quake-style: backtick toggles the terminal panel.
         e.preventDefault();
-        setDockOpen((o) => !o);
+        toggleDock();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [caseId]);
+  }, [toggleDock]);
 
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="progress" aria-hidden="true" />
-      <Header active={active} theme={theme} onToggleTheme={() => toggleTheme()} fx={fx} onToggleFx={onToggleFx} onOpenPalette={openPalette} />
-      <main id="main" tabIndex={-1} style={{ outline: "none" }}>
-        <Hero session={session} terminalActive={!dockOpen} onOpenCase={openCase} />
-        <About />
-        <Work filter={filter} onFilter={setFilter} onOpenCase={openCase} />
+      <Header
+        theme={theme}
+        onToggleTheme={flipTheme}
+        motion={motion}
+        onToggleMotion={toggleMotion}
+        onOpenPalette={openPalette}
+        onOpenDock={openDock}
+      />
+      <main id="main" tabIndex={-1}>
+        <Hero session={session} onOpenCase={openCase} />
+        <Work motion={motion} demo={demo} onOpenCase={openCase} filter={filter} onFilter={setFilter} />
         <Research />
-        <Education />
-        <Awards />
-        <Experience />
+        <Record />
         <Skills />
         <Contact toast={toast} />
       </main>
-      <Footer />
+      <Footer motion={motion} onToggleMotion={toggleMotion} />
 
-      <TerminalDock session={session} open={dockOpen} onOpen={openDock} onClose={closeDock} />
-      <button
-        className={`icon-btn to-top${pastHero && !dockOpen ? " show" : ""}`}
-        aria-label="Back to top"
-        tabIndex={pastHero && !dockOpen ? 0 : -1}
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      >
-        <Icon name="arrowUp" />
-      </button>
-
-      <CommandPalette isOpen={paletteOpen} onClose={closePalette} onToggleTheme={toggleTheme} fx={fx} onToggleFx={onToggleFx} onOpenTerminal={openDock} onOpenCase={openCase} onFilter={setFilter} toast={toast} />
+      <TerminalDock session={session} open={dockOpen} onClose={closeDock} />
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={closePalette}
+        onToggleTheme={toggleTheme}
+        motion={motion}
+        onToggleMotion={toggleMotion}
+        onOpenTerminal={openDock}
+        onOpenCase={openCase}
+        onFilter={setFilter}
+        onDemo={startDemo}
+        toast={toast}
+      />
       <CaseStudy study={caseId ? caseById[caseId] : null} onOpen={openCase} onClose={closeCase} />
       <div className={`toast${toastMsg ? " show" : ""}`} role="status" aria-live="polite">
         {toastMsg}

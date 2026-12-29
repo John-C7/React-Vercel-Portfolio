@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { DEMOS, TRY } from "../../src/places.js";
 import { commonPrefix, completions, runCommand } from "../../src/hooks/commands.js";
 
 const text = (r) => r.out.map((l) => l.map((s) => s[1]).join("")).join("\n");
@@ -24,6 +25,10 @@ test("projects --filter filters, and rejects what it doesn't know", () => {
   assert.equal(runCommand("projects please").action, undefined);
 });
 
+test("projects lists the finished work, and what is still being built", () => {
+  assert.match(text(runCommand("projects")), /flagships[^]*hackathon podiums[^]*still being built\n  proofgate/);
+});
+
 test("theme takes an optional value", () => {
   assert.deepEqual(runCommand("theme").action, { type: "theme", value: undefined });
   assert.deepEqual(runCommand("theme light").action, { type: "theme", value: "light" });
@@ -43,4 +48,12 @@ test("completion covers commands and their arguments", () => {
   assert.equal(commonPrefix(completions("projects ")), "projects --filter ");
   assert.deepEqual(completions("zzz"), []);
   assert.equal(commonPrefix([]), "");
+});
+
+test("each running window has a command that starts it, and only the keys are lost", () => {
+  for (const d of DEMOS) assert.deepEqual(runCommand(d.cmd).action, { type: "demo", id: d.id });
+  assert.deepEqual(runCommand("lastseen").action, { type: "demo", id: "lastseen" });
+  assert.equal(runCommand("lastseen wallet").action, undefined);
+  for (const cmd of TRY) assert.ok(runCommand(cmd).action, cmd);
+  assert.deepEqual(completions("last"), ["lastseen keys"]);
 });

@@ -1,12 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { caseStudies } from "../data/caseStudies";
+import { featured } from "../data/content";
+import { pathOf } from "../places";
 import { Diagram } from "./Diagram";
 import { Icon } from "./Icon";
-import { LinkButtons, VisibilityBadge } from "./Shared";
+import { LinkButtons, VisibilityBadge, capital } from "./Shared";
 
 /**
- * One case study in a side drawer. A native modal <dialog> supplies the focus trap, the inert page
- * behind it and Escape.
+ * One case study in a window of its own. A native modal <dialog> supplies the focus trap, the inert page
+ * behind it and Escape. It opens in a layout effect, so that it is already there when the browser takes
+ * its second picture for the window to grow into (see motion/morph.js).
  */
 export function CaseStudy({ study, onClose, onOpen }) {
   const ref = useRef(null);
@@ -14,21 +17,19 @@ export function CaseStudy({ study, onClose, onOpen }) {
   const title = useRef(null);
   const open = Boolean(study);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!open || !d) return;
     const opener = document.activeElement;
     d.showModal();
-    document.body.classList.add("no-scroll");
     return () => {
-      document.body.classList.remove("no-scroll");
       // The dialog has left the page by now, so hand focus back ourselves.
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [open]);
 
   // A new study starts at the top, with its heading announced.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!study) return;
     scroller.current?.scrollTo(0, 0);
     title.current?.focus({ preventScroll: true });
@@ -47,14 +48,16 @@ export function CaseStudy({ study, onClose, onOpen }) {
         e.preventDefault();
         onClose();
       }}
+      // The browser may close it without asking, as it does for Escape on a page nobody has touched yet.
+      onClose={onClose}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="case-sheet">
         <div className="case-bar">
-          <span className="mono">
-            case study {at + 1} / {caseStudies.length}
-          </span>
-          <button className="icon-btn" onClick={onClose} aria-label="Close case study">
+          <p className="win-path">
+            <span>{pathOf(`work-${study.id}`)}</span> <b>case study</b>
+          </p>
+          <button className="tool" onClick={onClose} aria-label="Close case study">
             <Icon name="close" />
           </button>
         </div>
@@ -69,8 +72,17 @@ export function CaseStudy({ study, onClose, onOpen }) {
               {study.title}
             </h2>
             <p className="case-tagline">{study.tagline}</p>
-            <p>{study.problem}</p>
+            <p className="case-problem">{study.problem}</p>
           </header>
+
+          <section aria-labelledby="case-short">
+            <h3 id="case-short">In short</h3>
+            <ul className="points">
+              {featured[at].points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </section>
 
           <section aria-labelledby="case-arch">
             <h3 id="case-arch">Architecture</h3>
@@ -102,8 +114,8 @@ export function CaseStudy({ study, onClose, onOpen }) {
                   <dt>{m.label}</dt>
                   <dd>
                     <b>{m.value}</b>
-                    <span>{m.on}</span>
-                    <span className="mono">{m.source}</span>
+                    <span>{capital(m.on)}</span>
+                    <span>Source: {m.source}</span>
                   </dd>
                 </div>
               ))}
@@ -114,20 +126,18 @@ export function CaseStudy({ study, onClose, onOpen }) {
 
           <section aria-labelledby="case-stack">
             <h3 id="case-stack">Built with</h3>
-            <div className="tag-row">
-              {study.stack.map((s) => (
-                <span className="chip" key={s}>
-                  {s}
-                </span>
-              ))}
-            </div>
-            <div className="case-links">
-              {study.links.length ? <LinkButtons items={study.links} /> : <p className="note">The source is private, so there is no code link here.</p>}
+            <p>{study.stack.join(", ")}</p>
+            <div className="btns">
+              {study.links.length ? (
+                <LinkButtons items={study.links} />
+              ) : (
+                <p className="note">The source is private, so there is no code link here.</p>
+              )}
             </div>
           </section>
 
           <button className="case-next" onClick={() => onOpen(next.id)}>
-            <span className="mono">next case study</span>
+            <span>Next case study</span>
             <b>
               {next.title} <Icon name="arrowRight" />
             </b>
@@ -165,7 +175,7 @@ function Comparison({ table }) {
                     {cell}
                     {table.best[r] === c && <span className="sr-only"> (better)</span>}
                   </td>
-                )
+                ),
               )}
             </tr>
           ))}

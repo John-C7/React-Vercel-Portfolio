@@ -3,6 +3,7 @@
 // segments (classes map to terminal colours in CSS). `action` is what the page should do next.
 import { drawingBoard, education, featured, hackathonWins, links, profile, projectFilters, projects, research, resumes, schooling, skills } from "../data/content.js";
 import { caseStudies, findCase } from "../data/caseStudies.js";
+import { DEMOS, pathOf } from "../places.js";
 
 const k = (t) => ["k", t];
 const o = (t) => ["o", t];
@@ -15,6 +16,7 @@ const FILTERS = projectFilters.filter((f) => f.key !== "all").map((f) => f.key);
 const CASE_IDS = caseStudies.map((x) => x.id);
 
 const HELP = [
+  ...DEMOS.map((d) => [d.cmd, d.what]),
   ["about", "who I am"],
   ["projects [--filter x]", `list the work (${FILTERS.join(", ")})`],
   ["case-study <name>", "open a flagship's case study"],
@@ -31,13 +33,13 @@ const HELP = [
 ];
 
 const NAMES = [
-  "help", "about", "projects", "case-study", "architecture", "papers", "stack", "education", "awards",
+  ...DEMOS.map((d) => d.cmd), "help", "about", "projects", "case-study", "architecture", "papers", "stack", "education", "awards",
   "download", "contact", "theme", "github", "history", "clear", "whoami", "sudo hire-me",
 ];
 
 const ALIAS = {
   ls: "help", "?": "help", whoami: "about", work: "projects", "case": "case-study", cs: "case-study", open: "case-study",
-  arch: "architecture", research: "papers", skills: "stack", edu: "education", email: "contact", resume: "download", "hire-me": "sudo hire-me",
+  vote: "read", keys: "lastseen", proofgate: "merge", arch: "architecture", research: "papers", skills: "stack", edu: "education", email: "contact", resume: "download", "hire-me": "sudo hire-me",
 };
 
 /** Everything `input` could complete to, as whole command lines. */
@@ -97,7 +99,7 @@ function listProjects(rest) {
       ...featured.map((f) => [k(`  ${pad(f.id, 20)}`), o(f.visibility === "private" ? "private, case study only" : "public repo")]),
       [c("hackathon podiums")],
       ...hackathonWins.map((f) => [k(`  ${pad(f.title, 20)}`), o(f.kicker.replace(/^\W+/, ""))]),
-      [c("on the drawing board")],
+      [c("still being built")],
       ...drawingBoard.map((d) => [k(`  ${pad(d.title, 20)}`), o(d.status)]),
       [o("read more with "), k("case-study <name>")],
     ],
@@ -112,6 +114,13 @@ export function runCommand(raw, { history = [] } = {}) {
   const [first, ...tail] = lower.split(" ");
   const rest = tail.join(" ");
   const name = lower === "sudo hire-me" ? lower : ALIAS[first] || first;
+
+  const demo = DEMOS.find((d) => d.cmd.split(" ")[0] === name);
+  if (demo) {
+    const about = demo.cmd.split(" ")[1];
+    if (about && rest && rest !== about) return { out: [[y("! "), o(`only the ${about} are lost here. Try `), k(demo.cmd)]] };
+    return { out: [[g("→ "), o(`running in ${pathOf(`work-${demo.id}`)}`)]], action: { type: "demo", id: demo.id } };
+  }
 
   switch (name) {
     case "help":
@@ -145,7 +154,7 @@ export function runCommand(raw, { history = [] } = {}) {
         action: { type: "scroll", id: "education" },
       };
     case "awards":
-      return { out: [[y("🥈 "), o("2nd Place, TechTonic 2024 · 🥇 1st Place, Hack-A-League 2024")]], action: { type: "scroll", id: "awards" } };
+      return { out: [[o("2nd Place, TechTonic 2024, and 1st Place, Hack-A-League 2024")]], action: { type: "scroll", id: "awards" } };
     case "download": {
       if (!resumes.length) return { out: [[y("! "), o("no résumé PDF is published yet. Write to "), k(profile.email)]] };
       const r = rest && rest !== "resume" ? resumes.find((x) => x.key === rest) : resumes[0];
@@ -158,13 +167,13 @@ export function runCommand(raw, { history = [] } = {}) {
       return { out: [[g("→ "), o(links.github)]], action: { type: "open", href: links.github } };
     case "theme":
       if (rest && rest !== "dark" && rest !== "light") return { out: [[y("! "), o("usage: "), k("theme [dark|light]")]] };
-      return { out: [[g("✔ "), o(rest ? `theme set to ${rest}` : "theme toggled")]], action: { type: "theme", value: rest || undefined } };
+      return { out: [[g("ok "), o(rest ? `theme set to ${rest}` : "theme toggled")]], action: { type: "theme", value: rest || undefined } };
     case "history":
-      return { out: history.map((h, i) => [y(String(i + 1).padStart(4, " ")), o(`  ${h}`)]) };
+      return { out: history.map((h, i) => [k(String(i + 1).padStart(4, " ")), o(`  ${h}`)]) };
     case "clear":
       return { out: [], action: { type: "clear" } };
     case "sudo hire-me":
-      return { out: [[g("✔ "), o("permission granted, opening contact")]], action: { type: "scroll", id: "contact" } };
+      return { out: [[g("ok "), o("permission granted, opening contact")]], action: { type: "scroll", id: "contact" } };
     default: {
       const near = NAMES.find((n) => n.startsWith(first.slice(0, 3)));
       return { out: [[o(`command not found: ${first}. Try `), k(near || "help")]] };

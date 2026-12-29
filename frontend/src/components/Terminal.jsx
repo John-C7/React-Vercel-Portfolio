@@ -1,31 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { commonPrefix, completions } from "../hooks/commands";
+import { TRY } from "../places";
 import { Icon } from "./Icon";
 
-const SUGGESTIONS = ["help", "projects", "case-study lastseen", "architecture ocr-llm", "stack"];
+// What the panel suggests. The hero offers the shorter TRY.
+const PANEL = ["help", "projects", "case-study lastseen", "architecture ocr-llm", "stack"];
 
 /**
- * A view onto the shared terminal session. Fixed height like a real terminal window:
- * output scrolls inside it and stays pinned to the bottom unless the visitor scrolls up.
- *  - variant "hero": the card in the hero
- *  - variant "panel": the floating side panel (adds a welcome line, suggestion chips, close button)
+ * A view of the one terminal session. Output scrolls inside it and stays pinned to the bottom unless
+ * the visitor scrolls up. `panel` is the one that slides in; the other stands in the hero.
  */
-export function Terminal({ session, variant = "hero", active = true, onClose, onNavigate }) {
-  const { lines, typing, done, run, suggest, history } = session;
+export function Terminal({ session, panel = false, active = true, onClose, onNavigate }) {
+  const { lines, typing, run, suggest, history } = session;
   const [input, setInput] = useState("");
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
   const stick = useRef(true); // pinned to the bottom?
   const listed = useRef(""); // the input whose choices Tab has already printed
   const recall = useRef(-1); // position while browsing history with ↑/↓
-  const panel = variant === "panel";
-  const inputId = `term-input-${variant}`;
+  const id = `term-input-${panel ? "panel" : "hero"}`;
 
   // Keep the newest output in view, unless the visitor has scrolled up to read.
   useEffect(() => {
     const el = bodyRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [lines, typing, done]);
+  }, [lines]);
 
   // The panel opens scrolled to the latest output, with the prompt focused.
   useEffect(() => {
@@ -33,7 +32,7 @@ export function Terminal({ session, variant = "hero", active = true, onClose, on
     stick.current = true;
     const el = bodyRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 260);
+    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
     return () => clearTimeout(t);
   }, [panel, active]);
 
@@ -82,51 +81,44 @@ export function Terminal({ session, variant = "hero", active = true, onClose, on
 
   return (
     <div
-      className={`terminal${panel ? " terminal-panel" : ""}`}
-      onClick={(e) => done && !e.target.closest("button, a") && inputRef.current?.focus({ preventScroll: true })}
+      className="win terminal"
+      onClick={(e) => typing === null && !e.target.closest("button, a") && !String(window.getSelection()) && inputRef.current?.focus({ preventScroll: true })}
     >
-      <div className="term-bar">
-        {panel ? (
-          <button className="term-close" onClick={onClose} aria-label="Close terminal">
+      <div className="win-bar">
+        <p className="win-path">
+          <span>~/john-charles</span> <b aria-hidden="true">zsh</b>
+        </p>
+        {panel && (
+          <button className="tool" onClick={onClose} aria-label="Close terminal">
             <Icon name="close" />
           </button>
-        ) : (
-          <i aria-hidden="true" />
         )}
-        <i aria-hidden="true" />
-        <i aria-hidden="true" />
-        <span aria-hidden="true">~/john-charles — zsh{panel ? " — 80×24" : ""}</span>
       </div>
-      <div className="term-body" ref={bodyRef} onScroll={onScroll} aria-live={active ? "polite" : "off"}>
-        {panel && (
-          <div className="term-line term-welcome">
-            <span className="o">Last login: same session as the terminal up top. Your history is below.</span>
-          </div>
-        )}
-        {lines.map((l, i) =>
-          l.cmd ? (
-            <div className="term-line" key={i}>
-              <span className="p">❯ </span>
-              <span className="c">{l.cmd}</span>
-            </div>
-          ) : (
-            <div className="term-line" key={i}>
-              {l.out.map(([cls, text], j) => (
-                <span className={cls} key={j}>
-                  {text}
-                </span>
-              ))}
-            </div>
-          )
-        )}
-        {!done && (
+      <div className="term-body" ref={bodyRef} onScroll={onScroll} aria-live={active && typing === null ? "polite" : "off"}>
+        {typing !== null && (
           <div className="term-line">
             <span className="p">❯ </span>
             <span className="c">{typing}</span>
-            <span className="caret" />
+            <i className="caret" />
           </div>
         )}
-        {done && (
+        {lines.map((l, i) => (
+          <div className="term-line" key={i}>
+            {l.cmd ? (
+              <>
+                <span className="p">❯ </span>
+                <span className="c">{l.cmd}</span>
+              </>
+            ) : (
+              l.out.map(([cls, text], j) => (
+                <span className={cls} key={j}>
+                  {text}
+                </span>
+              ))
+            )}
+          </div>
+        ))}
+        {typing === null && (
           <form
             className="term-line term-form"
             onSubmit={(e) => {
@@ -135,11 +127,11 @@ export function Terminal({ session, variant = "hero", active = true, onClose, on
               setInput("");
             }}
           >
-            <label htmlFor={inputId} className="p">
+            <label htmlFor={id} className="p">
               ❯&nbsp;
             </label>
             <input
-              id={inputId}
+              id={id}
               ref={inputRef}
               value={input}
               onChange={(e) => {
@@ -151,36 +143,33 @@ export function Terminal({ session, variant = "hero", active = true, onClose, on
               autoCapitalize="off"
               spellCheck="false"
               enterKeyHint="send"
-              aria-label="Terminal command — type help"
-              placeholder="type help"
+              aria-label="Terminal command. Type help for a list"
+              placeholder="type a command"
               className="term-input"
             />
           </form>
         )}
       </div>
-      {panel && (
-        <div className="term-chips" role="group" aria-label="Suggested commands">
-          {SUGGESTIONS.map((s) => (
-            <button
-              key={s}
-              className="term-chip"
-              disabled={!done}
-              onClick={() => {
-                exec(s);
-                inputRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="term-chips" role="group" aria-label="Suggested commands">
+        {(panel ? PANEL : TRY).map((s) => (
+          <button
+            key={s}
+            className="term-chip"
+            onClick={() => {
+              exec(s);
+              if (panel) inputRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-/** Floating launcher + side panel holding the shared terminal. */
-export function TerminalDock({ session, open, onOpen, onClose }) {
+/** The same terminal as a panel at the foot of the page. The ` key opens it, and so does the command menu. */
+export function TerminalDock({ session, open, onClose }) {
   const panelRef = useRef(null);
   const lastFocus = useRef(null);
 
@@ -202,27 +191,8 @@ export function TerminalDock({ session, open, onOpen, onClose }) {
   const onNavigate = () => window.matchMedia("(max-width: 720px)").matches && onClose();
 
   return (
-    <>
-      <button
-        className={`term-fab${open ? " open" : ""}`}
-        onClick={open ? onClose : onOpen}
-        aria-label={open ? "Close terminal" : "Open terminal"}
-        aria-expanded={open}
-        aria-controls="term-dock"
-        title="Terminal"
-      >
-        <Icon name={open ? "close" : "terminal"} />
-      </button>
-      <aside
-        id="term-dock"
-        ref={panelRef}
-        className={`term-dock${open ? " open" : ""}`}
-        aria-label="Terminal"
-        aria-hidden={!open}
-        inert={!open}
-      >
-        <Terminal session={session} variant="panel" active={open} onClose={onClose} onNavigate={onNavigate} />
-      </aside>
-    </>
+    <aside id="term-dock" ref={panelRef} className={`term-dock${open ? " open" : ""}`} aria-label="Terminal" aria-hidden={!open} inert={!open}>
+      <Terminal session={session} panel active={open} onClose={onClose} onNavigate={onNavigate} />
+    </aside>
   );
 }
