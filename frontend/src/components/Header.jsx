@@ -21,7 +21,7 @@ const MENU = [
   ["contact", "Contact"],
 ];
 
-export function Header({ theme, onToggleTheme, motion, onToggleMotion, onOpenPalette, onOpenDock }) {
+export function Header({ theme, onToggleTheme, motion, onToggleMotion, comet, onToggleComet, onOpenPalette, onOpenDock }) {
   const { path } = useWhere();
   const [open, setOpen] = useState(false);
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -64,6 +64,9 @@ export function Header({ theme, onToggleTheme, motion, onToggleMotion, onOpenPal
                 Jump to<span className="sr-only">, open command menu</span>
               </span>
               <kbd>{isMac ? "⌘ K" : "Ctrl K"}</kbd>
+            </button>
+            <button className="tool comet-switch" onClick={onToggleComet} aria-label="Comet cursor" aria-pressed={comet} title={`Comet cursor: ${comet ? "on" : "off"}`}>
+              <Icon name="comet" />
             </button>
             <button className="tool wide-only" onClick={onToggleTheme} aria-label={themeName} title={themeName}>
               <Icon name={theme === "dark" ? "sun" : "moon"} />

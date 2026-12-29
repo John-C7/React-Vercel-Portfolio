@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { caseById } from "./data/caseStudies";
+import { useComet, useCometChoice } from "./hooks/comet";
 import { useCaseRoute, useTheme, useToast } from "./hooks/hooks";
 import { useTerminalSession } from "./hooks/terminal";
 import { goTo, useMotion } from "./motion/motion";
@@ -19,6 +20,8 @@ const isCase = (id) => Boolean(caseById[id]);
 export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [motion, toggleMotion] = useMotion();
+  const [comet, toggleComet] = useCometChoice();
+  useComet(motion && comet);
   useKeepPlace();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
@@ -70,6 +73,8 @@ export default function App() {
         onToggleTheme={flipTheme}
         motion={motion}
         onToggleMotion={toggleMotion}
+        comet={comet}
+        onToggleComet={toggleComet}
         onOpenPalette={openPalette}
         onOpenDock={openDock}
       />
@@ -90,6 +95,8 @@ export default function App() {
         onToggleTheme={toggleTheme}
         motion={motion}
         onToggleMotion={toggleMotion}
+        comet={comet}
+        onToggleComet={toggleComet}
         onOpenTerminal={openDock}
         onOpenCase={openCase}
         onFilter={setFilter}

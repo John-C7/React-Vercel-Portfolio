@@ -138,3 +138,24 @@ html:has(dialog[open], .palette) { overflow: hidden; }
 @media print {
   .bar, .term-dock, .toast, .terminal, .flag .win, .preview { display: none; }
 }
+
+/* ---- The comet: over everything, and never in the way of a click ---- */
+.comet-layer { position: fixed; inset: 0; z-index: 99; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; }
+.comet-layer canvas { position: absolute; left: 0; top: 0; width: 100vw; height: 100vh; } /* the size of its bitmap, scrollbar included */
+.comet-layer i { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.25s; }
+.comet-in .comet-layer i { opacity: 1; }
+.comet-layer i::before { content: ""; position: absolute; border-radius: 50%; transition: transform 0.35s var(--out), opacity 0.3s; }
+.comet-ring::before { width: 36px; height: 36px; left: -18px; top: -18px; border: 1.5px solid color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); opacity: 0; transform: scale(0.3); }
+.comet-ring.press::before { opacity: 1; transform: scale(1.3); }
+.comet-ring.press.down::before { transform: scale(1.05); }
+.comet-dot::before { width: 6px; height: 6px; left: -3px; top: -3px; background: var(--text); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+.comet-ring:is(.press, .write) + .comet-dot::before { transform: scale(0); }
+.comet-switch { display: none; }
+@media print {
+  .comet-layer { display: none; }
+  .comet .win { border-color: var(--line-2); }
+}
+.comet-switch[aria-pressed="true"] { color: var(--accent); }
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+  .motion .comet-switch { display: grid; }
+}

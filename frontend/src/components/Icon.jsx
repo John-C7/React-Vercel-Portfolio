@@ -26,6 +26,7 @@ const stroke = {
   motion: <><rect x="9" y="6" width="12" height="12" rx="2" /><path d="M2 8h4M3.5 12H6M2 16h4" /></>,
   still: <><rect x="6" y="6" width="12" height="12" rx="2" /><path d="M10.5 10v4M13.5 10v4" /></>,
   play: <path d="M7 4.5 19 12 7 19.5Z" />,
+  comet: <><circle cx="16.5" cy="16.5" r="4" /><path d="M11.5 13 4 5.5M15 9.5 9.5 4M9.5 18l-5-5" /></>,
   undo: <><path d="M4 9h10a5.5 5.5 0 0 1 0 11H8" /><path d="M8 5 4 9l4 4" /></>,
 };
 
