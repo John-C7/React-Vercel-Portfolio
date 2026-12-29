@@ -38,6 +38,7 @@ export function comet() {
   let dpr = 1;
   let colours;
   let light;
+  let theme; // the one the colours are from
   let under = null; // the dialog the layer was last put on top of
   let sleep = null; // stops the frames, while there are any
 
@@ -107,12 +108,14 @@ export function comet() {
     return busy;
   };
   const wake = () => {
-    if (sleep) return;
-    // Read again each time, so that it follows a change of theme.
+    if (!colours || theme !== root.dataset.theme) dress();
+    sleep ??= run(frame);
+  };
+  const dress = () => {
+    theme = root.dataset.theme;
     const css = getComputedStyle(root);
     colours = [rgb(css.getPropertyValue("--accent")), rgb(css.getPropertyValue("--accent-2"))];
-    light = root.dataset.theme !== "dark";
-    sleep = run(frame);
+    light = theme !== "dark";
   };
 
   /** Keeps the layer over an open dialog: whatever was put in the top layer last is on top. */
@@ -156,8 +159,8 @@ export function comet() {
     ring.classList.toggle("write", Boolean(writing));
     ring.classList.toggle("press", !writing && Boolean(el?.closest(PRESSABLE)));
     // The light on a window's edge and on the hero's grid.
-    const lit = el?.closest(".win") || (el?.closest(".hero") && document.querySelector(".lit"));
-    if (lit) {
+    for (const lit of [el?.closest(".win"), el?.closest(".hero")?.querySelector(".lit")]) {
+      if (!lit) continue;
       const box = lit.getBoundingClientRect();
       lit.style.setProperty("--mx", `${at.x - box.left}px`);
       lit.style.setProperty("--my", `${at.y - box.top}px`);

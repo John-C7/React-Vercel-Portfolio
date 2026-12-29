@@ -29,7 +29,7 @@
 @property --edge { syntax: "<color>"; inherits: false; initial-value: transparent; }
 .comet .win {
   border-color: transparent;
-  background: linear-gradient(var(--surface), var(--surface)) padding-box, radial-gradient(360px circle at var(--mx) var(--my), var(--edge), transparent) border-box, linear-gradient(var(--line-2), var(--line-2)) border-box;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, radial-gradient(360px circle at var(--mx, 0px) var(--my, 0px), var(--edge, transparent), transparent) border-box, linear-gradient(var(--line-2), var(--line-2)) border-box;
   transition: --edge 0.4s;
 }
 .comet-in .win:hover { --edge: var(--accent); }

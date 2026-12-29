@@ -683,16 +683,13 @@ test("the comet is over an open case study too", async ({ page }, info) => {
   await flick(page);
   await opener(page, "lastseen").click();
   await expect(drawer(page).getByRole("heading", { level: 2, name: "lastseen" })).toBeFocused();
-  await expect.poll(() => flick(page)).toBeGreaterThan(200);
-  // Nothing says what is painted on top, so let the layer take presses for a moment and ask what is there.
-  const top = await page.evaluate(() => {
-    const layer = document.querySelector(".comet-layer");
-    layer.style.pointerEvents = "auto";
-    const hit = layer.contains(document.elementFromPoint(700, 420));
-    layer.style.pointerEvents = "";
-    return hit;
-  });
-  expect(top).toBe(true);
+  // Beside the case study there is only the dimmed page, so the pointer's dot is all that can change there.
+  const spot = () => page.screenshot({ clip: { x: 100, y: 280, width: 40, height: 40 } });
+  await page.mouse.move(1300, 300);
+  await expect.poll(() => painted(page)).toBe(0);
+  const before = await spot();
+  await page.mouse.move(120, 300);
+  await expect.poll(async () => (await spot()).equals(before)).toBe(false);
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toHaveCount(0);
 });
