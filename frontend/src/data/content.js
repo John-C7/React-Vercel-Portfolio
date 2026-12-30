@@ -64,7 +64,7 @@ export const resumes = [
 
 // Three figures under the hero. Each says what it was measured on.
 export const proof = [
-  { value: "4.84%", label: "character error for my handwriting model on 2,915 IAM test lines", caseId: "ocr-llm" },
+  { value: "4.32%", label: "character error for my handwriting model on 2,915 IAM test lines", caseId: "ocr-llm" },
   { value: "2 papers", label: "published in 2025 on handwriting recognition with OCR and LLMs" },
   { value: "376 tests", label: "behind lastseen, run against real git and real SQLite", caseId: "lastseen" },
 ];
@@ -80,9 +80,9 @@ export const featured = [
     hue: 190,
     glyph: "ocr",
     summary:
-      "It began as two published papers on ensemble OCR with LLM correction. The rebuild centres on a custom PyTorch Conformer-CTC, exported to ONNX and small enough for a laptop CPU, checked by a word-level ROVER vote.",
+      "It began as two published papers on ensemble OCR with LLM correction. The rebuild centres on a custom PyTorch Conformer-CTC, now 17 MB in INT8 and quick enough for a laptop CPU, checked by a word-level ROVER vote.",
     points: [
-      "4.84% character error on 2,915 IAM test lines, against 5.24% for a fine-tuned 334M-parameter TrOCR, which is still better on whole words",
+      "4.32% character error on 2,915 IAM test lines, against 5.24% for a fine-tuned 334M-parameter TrOCR, which is still better on whole words",
       "A writer cache that learns one person's vocabulary across a notebook",
       "The published system took character error from 15% to 5% on its own test set",
     ],
@@ -169,10 +169,10 @@ export const drawingBoard = [
   {
     title: "proofgate",
     visibility: "private",
-    status: "First version works on a made-up exchange: seven rules proved, three checked on short runs. The merge queue is still a design.",
+    status: "All ten rules of a made-up exchange and four contract invariants are proved, and CI refuses all 35 deliberately bad changes. The merge queue runs in a simulator and is not joined to a live one yet.",
     blurb:
       "Verifiable merge requests: business rules written once in Lean 4, and a merge queue that asks each change for evidence it keeps them, by proof, bounded check or property test.",
-    stack: ["Lean 4", "Merge queues", "Contracts"],
+    stack: ["Lean 4", "Java", "Python", "Pact contracts"],
   },
   {
     title: "gatehouse",
